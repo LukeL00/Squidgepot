@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = '1.8'; // shown on the home screen and in Settings: raise it with every release
+const VERSION = '1.9'; // shown on the home screen and in Settings: raise it with every release
 const $ = s => document.querySelector(s), cl = (v, a, b) => v < a ? a : v > b ? b : v, still = matchMedia('(prefers-reduced-motion:reduce)').matches, num = n => n.toLocaleString('en-GB'), esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const KEY = 'squidgepot', CAPSULE = 60, FULL = 60, SITE = !!window.SQ_SITE;
 let save = { v: 2, best: 0, coins: 60, own: {}, wear: {}, met: { 0: 4 }, sp: {}, stars: {}, daily: { day: '', best: 0, days: 0 }, loved: {}, n: { joins: 0, whales: 0, squeezes: 0, combo: 0, caps: 0, cracks: 0, pops: 0 }, got: {}, sound: true, music: true, buzz: true, run: null, seen: {},
@@ -27,7 +27,7 @@ const flatIcons = {}, icon = (id, f = fit(id), m = 0) => { if (P && !lost) retur
 const restyle = id => { P?.stale(id); for (const m of [0, 1, 2]) { delete flatIcons[id + '_' + m]; delete flatPic[id + '_' + m]; } delete flatPic[id]; };
 function layout() {
   const w = V.w = innerWidth, h = V.h = innerHeight, st = getComputedStyle($('#ui')), sT = parseFloat(st.paddingTop) || 0, sB = parseFloat(st.paddingBottom) || 0, wide = w > h && (w >= 720 || h <= 520), home = screen_ === 'home', duel = G?.mode === 'duel'; V.wide = wide; V.home = home; V.d = Math.min(devicePixelRatio || 1, 2);
-  if (home) { V.top = sT + (wide ? 20 : 84 + Math.min(84, w * .145)); V.bot = sB + (wide ? 60 : 292); } else if (screen_ === 'play') { V.top = sT + (wide ? 8 : 74); V.bot = sB + (wide ? 38 : 92); } else if (screen_ === 'den') { V.top = sT + 84; V.bot = sB + 96; } else { V.top = sT + 76; V.bot = $('#tray').offsetHeight || 170; }
+  if (home) { V.top = sT + (wide ? 20 : 84 + Math.min(84, w * .145)); V.bot = sB + (wide ? 60 : 292); } else if (screen_ === 'play') { V.top = sT + (wide ? 8 : 74); V.bot = sB + (wide ? 38 : 92); } else if (screen_ === 'den') { V.top = sT + 84; V.bot = sB + 96; } else { V.top = sT + 76; V.bot = ($('#tray').offsetHeight || 170) + ($('#acts').hidden ? 0 : 58); }
   const rw = wide ? (home ? w * .46 : w - 440) : w - 16, tall = home ? 13.8 : 15.9; V.S = Math.max(8, Math.min(rw / 10.9, (h - V.top - V.bot) / tall)); V.ox = wide && home ? w * .73 : w / 2; V.oy = h - V.bot - Math.max(0, (h - V.top - V.bot - tall * V.S) * .35) - V.S * .3;
   for (const [c, d] of [[cb, V.d], [cf, V.d], [cg, res]]) { c.width = Math.round(w * d); c.height = Math.round(h * d); }
   document.body.dataset.dark = SCENES[SET].dark && screen_ !== 'table' && screen_ !== 'den' ? 1 : 0;
@@ -150,12 +150,12 @@ function nearly() {
 // ---- touch, mouse and keys
 const at = e => [(e.clientX - V.ox) / V.S, (V.oy - e.clientY) / V.S], fingers = new Map(), keys = new Set(); let aiming = null, wetT = 0, feelT = 0;
 cf.addEventListener('pointerdown', e => {
-  Snd.start(); if (e.button) return; try { cf.setPointerCapture(e.pointerId); } catch { } if (screen_ === 'table') { if (table.down(e.pointerId, e.clientX, e.clientY)) { Snd.feel(table.fin, .7); buzz(12); save.n.squeezes++; quest('squeeze', 1); } return; } if (screen_ === 'den') return Den.down(e);
+  Snd.start(); if (e.button) return; try { cf.setPointerCapture(e.pointerId); } catch { } if (screen_ === 'table') { return Hand.down(e); } if (screen_ === 'den') return Den.down(e);
   const [x, y] = at(e); if (screen_ === 'home') { poke(x, y); return; } if (!G) return; if (G.end) { G.skip = 1; return; } if (G.squeeze > 0) { grab(e.pointerId, x, y); return; } if (aiming === null) { aiming = e.pointerId; G.aim = x; }
 });
-cf.addEventListener('pointermove', e => { if (screen_ === 'table') { table.move(e.pointerId, e.clientX, e.clientY); return; } if (screen_ === 'den') return Den.move(e); if (!G) return; const [x, y] = at(e), f = fingers.get(e.pointerId); if (f) { f.x = x; f.y = y; } else if (aiming === e.pointerId || (aiming === null && e.pointerType === 'mouse')) G.aim = x; });
+cf.addEventListener('pointermove', e => { if (screen_ === 'table') return Hand.move(e); if (screen_ === 'den') return Den.move(e); if (!G) return; const [x, y] = at(e), f = fingers.get(e.pointerId); if (f) { f.x = x; f.y = y; } else if (aiming === e.pointerId || (aiming === null && e.pointerType === 'mouse')) G.aim = x; });
 const lift = (e, ok) => {
-  if (screen_ === 'table') { const d = table.up(e.pointerId); if (d) { Snd.rise(); const k = table.t + '_' + table.fin, o = save.loved[k] || 0; if (o < 100 && table.t < OWN) { save.loved[k] = o + 4 + d * 5; if (save.loved[k] >= 100) { save.coins += 15; toast('Fully squeezed: 15 coins'); Snd.win(); } love(k); } keep(); goals(); } return; } if (screen_ === 'den') return Den.up(e);
+  if (screen_ === 'table') return Hand.up(e); if (screen_ === 'den') return Den.up(e);
   const f = fingers.get(e.pointerId); if (f) { if (f.b) f.b.held = null; fingers.delete(e.pointerId); } if (aiming === e.pointerId) { aiming = null; if (ok) drop(); }
 };
 cf.addEventListener('pointerup', e => lift(e, true)); cf.addEventListener('pointercancel', e => lift(e, false)); addEventListener('contextmenu', e => e.preventDefault());
@@ -207,7 +207,7 @@ const HATS = [['Party hat', g => { g.fillStyle = '#ff5f9e'; g.beginPath(); g.mov
 function putHat(g, x, y, r, a) { if (save.hat < 0 || !HATS[save.hat]) return; g.save(); g.translate(x, y); g.rotate(a); g.scale(r, r); g.lineCap = g.lineJoin = 'round'; HATS[save.hat][1](g); g.restore(); }
 function draw() {
   const { w, h, S, ox, oy, d } = V; fx.setTransform(d, 0, 0, d, 0, 0); fx.clearRect(0, 0, w, h); const gl = P && !lost; if (gl) P.clear(cg.width, cg.height);
-  if (screen_ === 'table') { if (gl) { table.draw(P); const q = table.topAt(); if (save.hat >= 0 && q) { fx.scale(1, -1); putHat(fx, q[0], -q[1], q[2] * .62, -q[3]); } } return; } if (screen_ === 'den') return Den.draw(fx, gl);
+  if (screen_ === 'table') { if (gl) { if (table.tool === 'two') { Two.draw(P); return; } table.draw(P); table.extras(fx); const q = table.topAt(); if (save.hat >= 0 && q && !table.cut && !table.flat && table.t !== DRAFT) { fx.scale(1, -1); putHat(fx, q[0], -q[1], q[2] * .62, -q[3]); } } return; } if (screen_ === 'den') return Den.draw(fx, gl);
   const list = [...world.b]; if (G && !G.end && G.left > 0 && !(G.squeeze > 0)) { const b = G.toy, L = edge(b.R), x = cl(G.aim, -L, L), g = cl(1 - Math.max(0, G.cool) * 2.4, 0, 1), dx = x - b.cx, wob = Math.sin(T * 5) * .02; b.grow = g || .01; b.tilt = (b.tilt || 0) * .85 + cl(dx, -1, 1) * .3; for (let i = 0; i < b.n; i++) { b.y[i] = 14.4 + b.qy[i] * b.grow * (1 - wob); b.x[i] = x + b.qx[i] * b.grow * (1 + wob) - b.tilt * Math.max(0, 14.4 - b.y[i]) * .5; } b.box(); b.cx = x; list.push(b); }
   if (G) list.push(...G.fly, ...(G.carry ? [G.carry] : [])); if (gl) P.jar(list, [(w / 2 - ox) / S, (oy - h / 2) / S, 2 * S / w, 2 * S / h], T); const kick = G && !still && G.kick > .03 ? `translate(${Math.sin(T * 60) * G.kick * 5}px,${Math.cos(T * 47) * G.kick * 4}px)` : ''; if (cg.style.transform !== kick) for (const c of [cb, cg, cf]) c.style.transform = kick;
   fx.save(); fx.translate(ox, oy); fx.scale(S, -S); if (!gl) for (const b of list) flatToy(fx, b);
@@ -224,7 +224,7 @@ let slow = 0, seen = 0;
 function frame(now) {
   requestAnimationFrame(frame); let dt = (now - last) / 1000; last = now; if (dt > .25 || dt < 0) dt = .016; const open = !$('#sheet').hidden;
   if (P && !open && ++seen > 60) { slow += ((dt > .038 ? 1 : 0) - slow) * .02; if (slow > .6 && res > 1) { res = Math.max(1, res - .5); slow = 0; seen = 0; cg.width = Math.round(V.w * res); cg.height = Math.round(V.h * res); } }
-  if (screen_ === 'table') { table.step(dt); feelT -= dt; if (table.mood === 1 && table.speed > .22 && feelT < 0) { feelT = .13; Snd.feel(table.fin, cl(table.speed, 0, 1)); } } else if (!(open && G && !G.end) || (G?.mode === 'duel' && Duel.st === 'net')) { acc = Math.min(acc + dt, .05); while (acc >= 1 / 60) { tick(1 / 60); acc -= 1 / 60; } }
+  if (screen_ === 'table') { Hand.step(dt); feelT -= dt; if (table.mood === 1 && table.speed > .22 && feelT < 0) { feelT = .13; Snd.feel(table.fin, cl(table.speed, 0, 1)); } } else if (!(open && G && !G.end) || (G?.mode === 'duel' && Duel.st === 'net')) { acc = Math.min(acc + dt, .05); while (acc >= 1 / 60) { tick(1 / 60); acc -= 1 / 60; } }
   for (let i = bits.length; i--;) { const b = bits[i]; b.a += dt; b.vy -= 22 * dt; b.x += b.vx * dt; b.y += b.vy * dt; if (b.a > .7) bits.splice(i, 1); } for (let i = words.length; i--;) if ((words[i].a += dt) > 1.1) words.splice(i, 1);
   for (let i = rings.length; i--;) if ((rings[i].a += dt) > .44) rings.splice(i, 1); Rest.t += dt; draw();
 }

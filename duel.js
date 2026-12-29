@@ -49,4 +49,4 @@ const Duel = {
 };
 home(); { const m = location.hash.match(/jar=([A-Za-z0-9]{10})/); if (m) { history.replaceState(null, '', location.pathname); openJar(m[1]); } }
 if (!location.hash.includes('manual')) requestAnimationFrame(frame);
-window.__game = { tick, draw, begin, drop, get G() { return G; }, get world() { return world; }, get table() { return table; }, get SET() { return SET; }, set SET(v) { SET = v; }, get P() { return P; }, get T() { return T; }, save, home, finish, useSqueeze, useShake, grab, fingers, hud, ORDERS, V, Den, Duel, Rest, make, joined, code, decode, bang };
+window.__game = { Two, Pen, Hand, tick, draw, begin, drop, get G() { return G; }, get world() { return world; }, get table() { return table; }, get SET() { return SET; }, set SET(v) { SET = v; }, get P() { return P; }, get T() { return T; }, save, home, finish, useSqueeze, useShake, grab, fingers, hud, ORDERS, V, Den, Duel, Rest, make, joined, code, decode, bang };

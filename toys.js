@@ -8,8 +8,8 @@ const box = (x, y, z, a, b, c, n) => (Math.abs(x / a) ** n + Math.abs(y / b) ** 
 const lump = (a, b, c, n, ...L) => (x, y, z) => { let r = n === 2 ? ell(x, y, z, a, b, c) : box(x, y, z, a, b, c, n); for (const l of L) r += l[3] * bump(x, y, z, l[0], l[1], l[2], l[4]); return r; };
 const two = (x, y, z, h, w) => [[x, y, z, h, w], [-x, y, z, h, w]];
 
-// id 0-10 toy shop, 11 pebble, 12 rainbow, 13 popper, 14 sticky, 15 Lilibert, 16 banana, 20-63 the other sets (sets.js), 70-75 your own, 76 the one being made
-const STONE = 11, WILD = 12, POP = 13, STICKY = 14, LILI = 15, BANANA = 16, OWN = 70, DRAFT = 76;
+// id 0-10 toy shop, 11 pebble, 12 rainbow, 13 popper, 14 sticky, 15 Lilibert, 16 banana, 20-63 the other sets (sets.js), 70-93 your own, 94 the one being made
+const STONE = 11, WILD = 12, POP = 13, STICKY = 14, LILI = 15, BANANA = 16, OWN = 70, DRAFT = 94, MAKES = 24;
 const RAD = [.46, .62, .82, 1.02, 1.24, 1.5, 1.76, 2.02, 2.3, 2.62, 2.78], NPT = [14, 16, 22, 22, 24, 30, 36, 34, 40, 40, 40];
 let SET = 0; const kind = t => t > 10 || !SET ? t : 9 + SET * 11 + t; // which toy a step of the chain is, in the chosen set
 // r: size in the jar (the jar is 10 wide). n: points around the edge. face: height and size.
@@ -67,8 +67,12 @@ const FIN = [
   { name: 'Beads', say: 'Full of beads that roll and rattle.', back: .35, wob: .55, k: 120 },
   { name: 'Slime', say: 'Gooey. Pull it as far as you can!', back: 1.5, wob: 1, k: 62, pull: 2.3 },
   { name: 'Crunch', say: 'Tiny foam balls that crackle.', back: 2.4, wob: 1.1, k: 210, pull: .8 },
+  { name: 'Butter', say: 'Smooth and creamy. It keeps the shape you squash.', back: 7, wob: 1.2, k: 95, pull: 1.4 },
+  { name: 'Foam', say: 'It sinks in deep, then slowly fills up again.', back: 3.6, wob: 1.4, k: 105, pull: .9 },
+  { name: 'Water', say: 'Slosh! It never stops wobbling.', back: .03, wob: .07, k: 88 },
+  { name: 'Fizzy', say: 'Full of candy that pops when you squeeze it.', back: .8, wob: .6, k: 170 },
 ];
-const ICE = 10, FINS = FIN.length;
+const ICE = 20, FINS = FIN.length;
 
 // ---- ball-shaped mesh, split into ever smaller triangles
 const spheres = {};
@@ -122,7 +126,7 @@ const forget = id => { delete TOYS[id]?.ring; delete meshes[id + '_4']; delete m
 
 // ---- paint. Both pictures cover -1.5 to 1.5 of the toy, seen from the front.
 const cnv = (w, h = w) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
-function paintPattern(t, S) {
+function paintPattern(t, S, bare) {
   const c = cnv(S), g = c.getContext('2d'), T = outline(t); g.fillStyle = T.col; g.fillRect(0, 0, S, S);
   g.translate(S / 2, S / 2); g.scale(S / 3, -S / 3); g.lineCap = g.lineJoin = 'round';
   const blob = (x, y, a, b, f, r = 0) => { g.fillStyle = f; g.beginPath(); g.ellipse(x, y, a, b, r, 0, 7); g.fill(); };
@@ -152,13 +156,16 @@ function paintPattern(t, S) {
     for (const q of [-1, 1]) { g.fillStyle = '#ffd23f'; g.beginPath(); g.ellipse(q * 1.0, .03, .06, .19, 0, 0, 7); g.fill(); g.strokeStyle = '#00000022'; g.lineWidth = .03; for (const r of [-.12, .02, .14]) { g.beginPath(); g.moveTo(q * 1.07, .03 + r * .5); g.quadraticCurveTo(q * 1.25, .05 + r, q * 1.42, r * .6 - .02); g.stroke(); } }
     g.fillStyle = dr; for (const q of [-1, 1]) { g.beginPath(); g.moveTo(-.42, .76); g.quadraticCurveTo(-.42 + q * .16, .98, -.42 + q * .29, .88); g.quadraticCurveTo(-.42 + q * .33, .72, -.42 + q * .25, .62); g.quadraticCurveTo(-.42 + q * .1, .62, -.42, .76); g.fill(); } blob(-.42, .76, .08, .08, '#fff'); blob(-.42, .76, .055, .055, dr);
   }
-  T.paint?.(g, { blob, soft, leaf, ring: T.ring });
+  T.paint?.(g, { blob, soft, leaf, ring: T.ring }); if (T.d?.length && !bare) { const l = cnv(S), q = l.getContext('2d'); T.d.forEach(s => scribble(q, s, S)); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(l, 0, 0); }
   if (t === 11) { for (let i = 0; i < 70; i++) blob(Math.sin(i * 5.1) * 1.05, Math.cos(i * 3.7) * 1.05, .03 + .03 * Math.abs(Math.sin(i)), .025, i % 2 ? '#7d8592' : '#a5adb8'); }
   return c;
 }
+// One line drawn with a finger: [colour or -1 for the rubber, size, x, y, x, y...], places in hundredths. from: only the newest part.
+const INK = ['#ff4d6d', '#ff8a3c', '#ffd23f', '#7ed957', '#35c9a0', '#49b6ff', '#6a78ff', '#b47cff', '#ff8fc8', '#ffffff', '#a86a3d', '#2a1a2e'], NIB = [.05, .1, .2];
+function scribble(g, s, S, from = 2) { const X = v => S / 2 + v / 100 * S / 3, Y = v => S / 2 - v / 100 * S / 3; g.save(); g.globalCompositeOperation = s[0] < 0 ? 'destination-out' : 'source-over'; g.strokeStyle = INK[s[0]] || '#000'; g.lineWidth = (NIB[s[1]] || .1) * S / 3; g.lineCap = g.lineJoin = 'round'; g.beginPath(); g.moveTo(X(s[from]), Y(s[from + 1])); if (s.length <= from + 2) g.lineTo(X(s[from]) + .1, Y(s[from + 1])); for (let i = from + 2; i < s.length; i += 2) g.lineTo(X(s[i]), Y(s[i + 1])); g.stroke(); g.restore(); }
 // mood 0 awake, 1 squeezed, 2 delighted
 function paintFace(t, mood, S) {
-  const c = cnv(S), g = c.getContext('2d'), T = TOYS[t]; g.translate(S / 2, S / 2); g.scale(S / 3, -S / 3); g.lineCap = g.lineJoin = 'round';
+  const c = cnv(S), g = c.getContext('2d'), T = TOYS[t]; if (T.mug === 10) return c; g.translate(S / 2, S / 2); g.scale(S / 3, -S / 3); g.lineCap = g.lineJoin = 'round';
   const [fy, k, wide = 1] = T.face, ink = '#3a1c33', ex = .34 * k * wide, sty = T.mug || 0; g.translate(0, fy); g.strokeStyle = g.fillStyle = ink; g.lineWidth = .06;
   const el = (x, y, a, b, f) => { g.fillStyle = f; g.beginPath(); g.ellipse(x, y, a, b, 0, 0, 7); g.fill(); };
   const line = (...p) => { g.beginPath(); g.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) g.lineTo(p[i], p[i + 1]); g.stroke(); };
@@ -169,6 +176,8 @@ function paintFace(t, mood, S) {
     if (mood === 0 && sty === 1) { g.beginPath(); g.arc(x, y + .06, .11, Math.PI + .2, -.2); g.stroke(); }
     else if (mood === 0 && sty === 2 && s > 0) { g.beginPath(); g.arc(x, y - .05, .11, .2, Math.PI - .2); g.stroke(); }
     else if (mood === 0 && sty === 5) { g.fillStyle = '#ff3f80'; g.beginPath(); g.moveTo(x, y - .14); g.bezierCurveTo(x - .26, y + .06, x - .1, y + .2, x, y + .08); g.bezierCurveTo(x + .1, y + .2, x + .26, y + .06, x, y - .14); g.fill(); }
+    else if (mood === 0 && sty === 7) { g.fillStyle = '#ffb81f'; g.beginPath(); for (let i = 0; i < 10; i++) { const a = i * .6283 + Math.PI / 2, r = i & 1 ? .075 : .17; g.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); } g.fill(); el(x, y, .05, .05, '#fff'); }
+    else if (mood === 0 && sty === 8) { el(x, y - .02, .1, .11, ink); el(x - .03, y + .02, .035, .035, '#fff'); g.strokeStyle = ink; g.lineWidth = .055; line(x + s * .15, y + .2, x - s * .1, y + .1); g.lineWidth = .06; }
     else if (mood === 0) { el(x, y, .1, .135, ink); el(x - .03, y + .05, .042, .048, '#fff'); el(x + .035, y - .055, .02, .022, '#fff'); }
     if (mood === 1) line(x + s * .1, y + .1, x - s * .07, y, x + s * .1, y - .1);
     if (mood === 2) { g.beginPath(); g.arc(x, y - .05, .11, .2, Math.PI - .2); g.stroke(); }
@@ -182,6 +191,8 @@ function paintFace(t, mood, S) {
   else if (mood === 2) { g.fillStyle = '#8c1f45'; g.beginPath(); g.moveTo(-.14, y - .02); g.quadraticCurveTo(0, y - .34, .14, y - .02); g.closePath(); g.fill(); g.fillStyle = '#ff7d9d'; g.beginPath(); g.ellipse(0, y - .14, .065, .035, 0, 0, 7); g.fill(); }
   else if (cat) { g.beginPath(); g.arc(-.07, y - .03, .07, Math.PI, 0); g.stroke(); g.beginPath(); g.arc(.07, y - .03, .07, Math.PI, 0); g.stroke(); }
   else if (sty === 3) { g.fillStyle = '#8c1f45'; g.beginPath(); g.ellipse(0, y - .1, .07, .085, 0, 0, 7); g.fill(); }
+  else if (sty === 8) { g.beginPath(); g.arc(0, y - .13, .09, .3, Math.PI - .3); g.stroke(); }
+  else if (sty === 9) { g.beginPath(); g.moveTo(-.15, y - .02); g.quadraticCurveTo(0, y - .16, .15, y - .02); g.stroke(); g.fillStyle = '#fff'; for (const q of [-1, 1]) { g.beginPath(); g.moveTo(q * .1 - .035, y - .06); g.lineTo(q * .1 + .035, y - .05); g.lineTo(q * .1, y - .17); g.fill(); } }
   else if (sty === 6) { g.beginPath(); g.moveTo(-.11, y - .02); g.quadraticCurveTo(0, y - .13, .11, y - .02); g.stroke(); g.fillStyle = '#ff7d9d'; g.beginPath(); g.ellipse(.04, y - .12, .05, .07, 0, 0, 7); g.fill(); }
   else { const w = T.frog ? .26 : .09; g.beginPath(); g.moveTo(-w, y - .02); g.quadraticCurveTo(0, y - .04 - w * .9, w, y - .02); g.stroke(); }
   return c;

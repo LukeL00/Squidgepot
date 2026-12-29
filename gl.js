@@ -23,7 +23,12 @@ vec4 toy(vec3 alb,vec3 alt,vec3 n,vec3 V,vec2 q,vec4 face,int fin,float ao,float
   if(fin==6){float e=.5+.5*sin((n.y*2.3+n.x*1.1)*3.1+.6);alb=mix(vec3(.72,.38,.06),vec3(1.,.83,.34),e);alb=mix(alb,vec3(1.,.96,.75),smoothstep(.75,1.,e)*.7);gloss=1.;}
   if(fin==7)gloss=1.;if(fin==9)gloss=.16;
   if(fin==8){alb=mix(alb,alb*alb*1.1,.35)+.06*sin(q.y*9.+fbm(q*2.3)*9.);a=mix(.8,.97,fr);emit=.2;gloss=1.25;vec2 g=(q+n.xy*-.1)*4.6,c=floor(g);float r=h21(c+5.);float dd=length(fract(g)-.5);if(r>.7)add+=vec3(1)*(smoothstep(.2,.16,dd)-smoothstep(.15,.08,dd))*.35;}
-  if(fin==10){float e=abs(fbm(q*2.6+3.)-.5),e2=abs(fbm(q*4.1+11.)-.5);alb=mix(alb,vec3(.66,.88,1.),.62);alb=mix(alb,vec3(1),smoothstep(.035,.0,e)*.9+smoothstep(.02,0.,e2)*.5);gloss=1.2;emit=.25;add+=vec3(.5,.75,1.)*fr*.6;}
+  if(fin==10){alb=mix(alb,vec3(1.,.94,.68),.34);alb*=.965+.07*vn(vec2(q.x*3.+fbm(q*1.3)*2.,q.y*17.));gloss=.5;emit=.12;}
+  if(fin==11){float m=smoothstep(.6,.78,vn(q*21.))+.7*smoothstep(.62,.8,vn(q*37.+9.));alb=mix(mix(alb,vec3(1),.12),alb*alb*.7,min(m,1.)*.55);gloss=.04;}
+  if(fin==12){vec2 b=q+n.xy*-.2;float w=sin(b.x*5.+fbm(b*2.+T*.35)*7.+T*.8)*sin(b.y*6.+fbm(b*2.3-T*.3)*6.);alb=mix(alb,vec3(.55,.85,1.),.22);alb+=smoothstep(.55,.95,w)*.32;a=mix(.6,.95,fr);emit=.3;gloss=1.35;
+    vec2 g=(b+vec2(0.,-T*.09))*4.,c=floor(g);float r=h21(c+2.),dd=length(fract(g)-.5+(vec2(r,h21(c+7.))-.5)*.4);if(r>.72)add+=vec3(1)*(smoothstep(.14,.11,dd)-smoothstep(.1,.05,dd))*.5;}
+  if(fin==13){vec2 g=q*8.5,c=floor(g),o=fract(g)-.5;float r=h21(c+1.),r2=h21(c+5.);o=mat2(cos(r*6.),-sin(r*6.),sin(r*6.),cos(r*6.))*(o+(vec2(r,r2)-.5)*.3);float bx=max(abs(o.x),abs(o.y)*1.4),m=(1.-smoothstep(.2,.27,bx))*step(.25,r2);alb=mix(alb,mix(hue(r2*5.),vec3(1),.3),m);n=normalize(n+vec3(o*1.6,0.)*m*.5);float tw=pow(max(0.,sin(T*2.4+r*60.)),14.);add+=vec3(1.,.95,.8)*m*tw*.7;gloss=.9;}
+  if(fin==20){float e=abs(fbm(q*2.6+3.)-.5),e2=abs(fbm(q*4.1+11.)-.5);alb=mix(alb,vec3(.66,.88,1.),.62);alb=mix(alb,vec3(1),smoothstep(.035,.0,e)*.9+smoothstep(.02,0.,e2)*.5);gloss=1.2;emit=.25;add+=vec3(.5,.75,1.)*fr*.6;}
   vec3 deep=alb*alb*vec3(.66,.5,.66)+alb*vec3(.14,.1,.16);
   vec3 c=mix(deep,alb*vec3(1.07,1.04,1.),smoothstep(0.,.95,d));
   c=c*(1.-face.a)+face.rgb*(.66+.38*d);
@@ -55,8 +60,8 @@ class Painter {
     // room for 22 toys at a time in the jar pictures, and one large, sharp picture for the squeeze table
     this.pat = arr(512, N); this.face = arr(320, N * 3); this.nrm = arr(512, N); this.pat1 = arr(1024, 1); this.face1 = arr(1024, 3);
     this.mesh = this.prog(`layout(location=0)in vec3 p;layout(location=1)in vec3 n;layout(location=2)in vec3 q;layout(location=3)in float o;uniform mat4 VP;out vec3 P,NN,Q;out float O;void main(){P=p;NN=n;Q=q;O=o;gl_Position=VP*vec4(p,1);}`,
-      MAT + `in vec3 P,NN,Q;in float O;uniform vec3 eye,alt;uniform int fin,bake;uniform vec4 back;uniform float lay,mood,T;uniform sampler2DArray pat,fac;out vec4 C;
-      void main(){vec3 n=normalize(NN);if(bake==1){C=vec4(n*.5+.5,1);return;}vec2 u=Q.xy/3.+.5;vec4 f=texture(fac,vec3(u,lay*3.+mood))*smoothstep(.02,.2,Q.z);vec3 al=texture(pat,vec3(u,lay)).rgb;al=mix(al,back.rgb,back.a*smoothstep(.12,-.12,Q.z)*smoothstep(-.62,-.5,Q.y));C=toy(al,alt,n,normalize(eye-P),Q.xy+vec2(Q.z*.31,0.)*step(Q.z,0.),f,fin,clamp(O,0.,1.),T);C.rgb*=C.a;}`);
+      MAT + `in vec3 P,NN,Q;in float O;uniform vec3 eye,alt;uniform int fin,bake,cap;uniform vec4 back,cut;uniform vec3 skin,inn;uniform float lay,mood,T;uniform sampler2DArray pat,fac;out vec4 C;
+      void main(){if(cut.w>.5&&dot(Q,cut.xyz)<0.)discard;vec3 n=normalize(NN);if(cap==1){vec3 al=mix(inn*(.94+.1*vn(Q.xy*9.)),vec3(1),.12*step(.8,vn(Q.xy*24.)));al=mix(al,skin,smoothstep(.9,.925,O));C=toy(al,alt,n,normalize(eye-P),Q.xy,vec4(0),fin,0.,T);C.rgb*=C.a;return;}if(bake==1){C=vec4(n*.5+.5,1);return;}vec2 u=Q.xy/3.+.5;vec4 f=texture(fac,vec3(u,lay*3.+mood))*smoothstep(.02,.2,Q.z);vec3 al=texture(pat,vec3(u,lay)).rgb;al=mix(al,back.rgb,back.a*smoothstep(.12,-.12,Q.z)*smoothstep(-.62,-.5,Q.y));C=toy(al,alt,n,normalize(eye-P),Q.xy+vec2(Q.z*.31,0.)*step(Q.z,0.),f,fin,clamp(O,0.,1.),T);C.rgb*=C.a;}`);
     this.ring = this.prog(`layout(location=0)in vec4 p;layout(location=1)in vec4 m;layout(location=2)in vec4 k;layout(location=3)in vec2 e;uniform vec4 view;uniform vec2 off;out vec2 q,E;flat out vec4 M,K;void main(){q=p.zw;E=e;M=m;K=k;gl_Position=vec4((p.xy+off-view.xy)*view.zw,0,1);}`,
       MAT + `in vec2 q,E;flat in vec4 M,K;uniform vec3 alts[${N}];uniform sampler2DArray pat,fac,nrm;uniform float T,shadow;out vec4 C;
       void main(){float fw=fwidth(E.x),cov=clamp((1.-E.x)/max(fw,1e-4),0.,1.);if(shadow>0.){float s=smoothstep(1.,.72,E.x);C=vec4(0.,.12,.16,1)*shadow*s;return;}
@@ -119,13 +124,18 @@ class Painter {
     if (shade) { g.uniform2f(u.off, .16, -.2); g.uniform1f(u.shadow, shade); g.drawElements(g.TRIANGLES, c, g.UNSIGNED_INT, 0); }
     g.uniform2f(u.off, 0, 0); g.uniform1f(u.shadow, 0); g.drawElements(g.TRIANGLES, c, g.UNSIGNED_INT, 0); g.bindVertexArray(null);
   }
+  shade(VP, s) { const g = this.g; g.bindVertexArray(this.vaoF); g.useProgram(this.floor.p); g.disable(g.DEPTH_TEST); g.enable(g.BLEND); g.blendFunc(g.ONE, g.ONE_MINUS_SRC_ALPHA); g.uniformMatrix4fv(this.floor.u.VP, false, VP); g.uniform4fv(this.floor.u.s, s); g.uniform1f(this.floor.u.k, .62); g.drawArrays(g.TRIANGLE_STRIP, 0, 4); }
+  // small: use the jar's pictures, so that two toys can lie on the table. parts: the halves of a toy that is cut open.
   solid(o) {
-    const g = this.g, T = TOYS[o.t], big = o.t + '_' + (o.rev || 0); if (this.bigId !== big) { this.bigId = big; g.pixelStorei(g.UNPACK_FLIP_Y_WEBGL, true); g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); this.put(this.pat1, 0, paintPattern(o.t, 1024)); g.generateMipmap(g.TEXTURE_2D_ARRAY); for (let k = 0; k < 3; k++) this.put(this.face1, k, paintFace(o.t, k, 1024)); g.generateMipmap(g.TEXTURE_2D_ARRAY); }
-    g.bindVertexArray(this.vaoF); g.useProgram(this.floor.p); g.disable(g.DEPTH_TEST); g.enable(g.BLEND); g.blendFunc(g.ONE, g.ONE_MINUS_SRC_ALPHA); g.uniformMatrix4fv(this.floor.u.VP, false, o.VP); g.uniform4fv(this.floor.u.s, o.foot); g.uniform1f(this.floor.u.k, .62); g.drawArrays(g.TRIANGLE_STRIP, 0, 4);
-    g.bindVertexArray(this.vao3); this.fill(o.p, o.n, o.q, o.o, o.idx); g.useProgram(this.mesh.p); this.bind(true); g.uniform4fv(this.mesh.u.back, T.girl ? [...HEX(T.hair), 1] : [0, 0, 0, 0]); g.enable(g.DEPTH_TEST); g.enable(g.CULL_FACE); const u = this.mesh.u;
-    g.uniformMatrix4fv(u.VP, false, o.VP); g.uniform3fv(u.eye, o.eye); g.uniform3fv(u.alt, HEX(T.alt)); g.uniform1i(u.fin, o.fin); g.uniform1f(u.lay, 0); g.uniform1f(u.mood, T.stone ? 0 : o.mood); g.uniform1f(u.T, o.T); g.drawElements(g.TRIANGLES, o.idx.length, g.UNSIGNED_SHORT, 0);
-    g.disable(g.CULL_FACE); g.bindVertexArray(null);
+    const g = this.g, T = TOYS[o.t], lay = o.small ? this.slot(o.t) : 0, big = o.t + '_' + (o.rev || 0); if (!o.small && this.bigId !== big) { this.bigId = big; g.pixelStorei(g.UNPACK_FLIP_Y_WEBGL, true); g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); this.put(this.pat1, 0, paintPattern(o.t, 1024)); g.generateMipmap(g.TEXTURE_2D_ARRAY); for (let k = 0; k < 3; k++) this.put(this.face1, k, paintFace(o.t, k, 1024)); g.generateMipmap(g.TEXTURE_2D_ARRAY); }
+    for (const f of o.foot) this.shade(o.VP, f);
+    g.bindVertexArray(this.vao3); g.enable(g.BLEND); g.blendFunc(g.ONE, g.ONE_MINUS_SRC_ALPHA); g.useProgram(this.mesh.p); this.bind(!o.small); g.uniform4fv(this.mesh.u.back, T.girl ? [...HEX(T.hair), 1] : [0, 0, 0, 0]); g.enable(g.DEPTH_TEST); g.enable(g.CULL_FACE); const u = this.mesh.u;
+    g.uniformMatrix4fv(u.VP, false, o.VP); g.uniform3fv(u.eye, o.eye); g.uniform3fv(u.alt, HEX(T.alt)); g.uniform1i(u.fin, o.fin); g.uniform1f(u.lay, lay); g.uniform1f(u.mood, T.stone ? 0 : o.mood); g.uniform1f(u.T, o.T);
+    for (const h of o.parts || [o]) { this.fill(h.p, h.n, o.q, o.o, o.idx); g.uniform4fv(u.cut, h.cut || [0, 0, 0, 0]); g.drawElements(g.TRIANGLES, o.idx.length, g.UNSIGNED_SHORT, 0); if (h.cap) { const c = h.cap; g.disable(g.CULL_FACE); g.uniform4fv(u.cut, [0, 0, 0, 0]); g.uniform1i(u.cap, 1); g.uniform3fv(u.skin, HEX(T.col)); g.uniform3fv(u.inn, HEX(T.alt).map((v, i) => v * .55 + .45 * [1, .97, .9][i])); this.fill(c.p, c.n, c.q, c.o, c.idx); g.drawElements(g.TRIANGLES, c.idx.length, g.UNSIGNED_SHORT, 0); g.uniform1i(u.cap, 0); g.enable(g.CULL_FACE); } }
+    g.uniform4fv(u.cut, [0, 0, 0, 0]); g.disable(g.CULL_FACE); g.bindVertexArray(null);
   }
+  // The big picture while a finger draws on it
+  repaint(c) { const g = this.g; g.pixelStorei(g.UNPACK_FLIP_Y_WEBGL, true); g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); this.put(this.pat1, 0, c); g.generateMipmap(g.TEXTURE_2D_ARRAY); }
   // A small picture of one toy, for buttons and shelves.
   icon(t, fin = 0, mood = 0) {
     const key = t + '_' + fin + '_' + mood; if (this.icons[key]) return this.icons[key];

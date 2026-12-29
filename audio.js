@@ -12,6 +12,7 @@ const Snd = {
     if (!this.on || !this.c) return; const u = Math.random(), tick = (n, a, b, len, v, ty) => { for (let i = 0; i < n; i++) this.tone(a + (b - a) * Math.random(), a * .8, len, v * (.4 + k), ty, Math.random() * .1); };
     if (f === 1) { this.wet(5200, 7800, .1, .05 + .09 * k); this.wet(700, 300, .12, .12 * k); } else if (f === 2) this.tone(120 + 90 * u, 210 + 160 * u, .16, .1 + .13 * k); else if (f === 4) this.tone(330 + 220 * u, 350 + 230 * u, .22, .05 + .06 * k); else if (f === 5) { const n = [0, 4, 7, 12][u * 4 | 0]; this.tone(784 * 2 ** (n / 12), 784 * 2 ** (n / 12), .3, .05 + .05 * k, 'triangle'); this.wet(500, 260, .1, .1 * k); }
     else if (f === 6) { this.tone(90 + 30 * u, 62, .16, .16 + .14 * k); if (u > .5) this.tone(1250, 1240, .3, .025); } else if (f === 7) { tick(3 + k * 5, 1500, 3400, .022, .1, 'triangle'); this.wet(420, 260, .1, .1 * k); } else if (f === 8) { this.wet(260 + 420 * u, 130 + 120 * u, .22 + .16 * u, .16 + .28 * k); if (u > .6) this.tone(150, 420 + 200 * u, .07, .13); }
+    else if (f === 10) { this.wet(330 + 120 * u, 190, .26, .1 + .2 * k); this.tone(140 + 30 * u, 110, .18, .07 * k + .03); } else if (f === 11) { this.wet(900 + 300 * u, 420, .3, .05 + .12 * k); } else if (f === 12) { this.tone(260 + 260 * u, 520 + 420 * u, .09, .1 + .1 * k); this.wet(700, 1500, .16, .06 + .14 * k); if (u > .5) this.tone(420, 860, .07, .08, 'sine', .08); } else if (f === 13) { for (let i = 0; i < 5 + k * 9; i++) this.tone(1800 + 2600 * Math.random(), 700, .012, .1 + .1 * k, 'square', Math.random() * .22); this.squelch(k * .4); }
     else if (f === 9) { for (let i = 0; i < 4 + k * 8; i++) this.wet(2400 + 3200 * Math.random(), 1700, .016, .22 + .3 * k, Math.random() * .12); } else this.squelch(k);
   },
   fizz(n = 0) { if (!this.on) return; this.wet(3000 + n * 900, 5200, .1, .12); this.tone(300 + n * 140, 420 + n * 160, .1, .1, 'triangle'); },
@@ -20,6 +21,7 @@ const Snd = {
   warn(k) { if (this.on) this.tone(330 + k * 220, 300 + k * 220, .08, .07 + k * .05, 'triangle'); },
   hello() { if (this.on) [0, 4, 7, 9, 12].forEach((n, i) => { const f = 523 * 2 ** (n / 12); this.tone(f, f * 1.01, .24, .12, 'triangle', i * .1); this.tone(f * 2, f * 2, .12, .04, 'sine', i * .1); }); },
   sleep(q) { const c = this.c; if (!c) return; if (q) c.suspend?.().catch(() => { }); else c.resume?.().catch(() => { }); },
+  chop() { if (!this.on) return; this.wet(3400, 900, .12, .3); this.tone(190, 80, .12, .26, 'sine', .07); this.squelch(.8); },
   rise() { if (!this.on) return; this.wet(260, 900, .34, .16); this.tone(110, 210, .22, .14); },
   drop() { if (this.on) this.tone(520, 260, .08, .12); },
   tick() { if (this.on) this.tone(700, 900, .05, .09, 'triangle'); },
