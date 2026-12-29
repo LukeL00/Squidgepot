@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = '1.3'; // shown on the home screen and in Settings: raise it with every release
+const VERSION = '1.4'; // shown on the home screen and in Settings: raise it with every release
 const $ = s => document.querySelector(s), cl = (v, a, b) => v < a ? a : v > b ? b : v, still = matchMedia('(prefers-reduced-motion:reduce)').matches, num = n => n.toLocaleString('en-GB'), esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const KEY = 'squidgepot', CAPSULE = 60, FULL = 60, SITE = !!window.SQ_SITE;
 let save = { v: 2, best: 0, coins: 60, own: {}, wear: {}, met: { 0: 4 }, sp: {}, stars: {}, daily: { day: '', best: 0, days: 0 }, loved: {}, n: { joins: 0, whales: 0, squeezes: 0, combo: 0, caps: 0, cracks: 0, pops: 0 }, got: {}, sound: true, music: true, buzz: true, tilt: true, run: null, seen: {},
@@ -39,7 +39,7 @@ function go(s) { screen_ = document.body.dataset.screen = s; bits.length = words
 // ---- a round
 let G = null; const bits = [], words = [];
 // Each day has its own twist. The day's number picks it.
-const TWISTS = [['Moon day', 'Everything floats like on the moon!', { moon: 1 }], ['Fishbowl day', 'The jar is a big round fishbowl!', { shape: 'bowl' }], ['Rainbow day', 'Lots of rainbow toys. They join with anything!', { wild: 5 }], ['Popper party', 'Poppers everywhere. Bang!', { pop: 10 }], ['Ice day', 'Some toys are frozen. Squidge a pair beside them!', { i: 5 }], ['Hourglass day', 'The jar is thin in the middle!', { shape: 'waist' }], ['Bubble day', 'Toys are stuck in bubbles. Pop them!', { b: 5 }], ['Peg day', 'Toys bounce off the pegs!', { p: 2 }], ['Slime day', 'Sticky toys are about. Yuck!', { goo: 4 }], ['My favourite day', 'I will visit your jar lots today!', { lili: 14 }]];
+const TWISTS = [['Moon day', 'Everything floats like on the moon!', { moon: 1 }], ['Fishbowl day', 'The jar is a big round fishbowl!', { shape: 'bowl' }], ['Rainbow day', 'Lots of rainbow toys. They join with anything!', { wild: 7 }], ['Popper party', 'Poppers everywhere. Bang!', { pop: 12 }], ['Ice day', 'Some toys are frozen. Squidge a pair beside them!', { i: 5 }], ['Hourglass day', 'The jar is thin in the middle!', { shape: 'waist' }], ['Bubble day', 'Toys are stuck in bubbles. Pop them!', { b: 5 }], ['Peg day', 'Toys bounce off the pegs!', { p: 2 }], ['Slime day', 'Sticky toys are about. Yuck!', { goo: 4 }], ['My favourite day', 'I will visit your jar lots today!', { lili: 14 }]];
 const dayNo = () => { const d = new Date(); return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5); }, twist = () => TWISTS[dayNo() % TWISTS.length];
 const make = (t, x, y) => { const id = t === WILD && save.mine >= 0 && save.makes[save.mine] ? OWN + save.mine : kind(t); return new Body(t, x, y, t < STONE || id >= OWN || t === LILI ? fit(id) : 0, id); };
 function begin(mode, o = {}) {
@@ -60,7 +60,7 @@ function junk({ s = 0, i = 0, b = 0, g = 0 }) {
 }
 function pick() {
   const a = G.r(), b = G.r(), n = G.picks++, w = G.tw, late = G.mode !== 'order' || G.o.i >= 30; if (late && n % (w.lili || 48) === 7) return LILI; const t = b * 5 | 0; if (n < 3) return Math.min(t, 2);
-  if (late && n >= 10) { let p = .03 * (w.wild || 1); if (a < p) return WILD; if (a < (p += .012 * (w.pop || 1)) || n - G.lastPop >= 50) { G.lastPop = n; return POP; } if (a < (p += .018 * (w.goo || 1))) return STICKY; } return t;
+  if (late && n >= 10) { let p = .02 * (w.wild || 1); if (a < p) return WILD; if (a < (p += .008 * (w.pop || 1)) || n - G.lastPop >= 80) { G.lastPop = n; return POP; } if (a < (p += .018 * (w.goo || 1))) return STICKY; } return t;
 }
 function hold() { G.toy = make(G.cur, 0, 14.4); }
 function store() { if (G?.mode === 'endless' && !G.end) save.run = { seed: G.seed, picks: G.picks, jar: world.shape_, score: G.score, charge: G.charge, whale: G.whale, b: [...world.b, ...(G.carry ? [G.carry] : [])].map(b => [b.t, +b.cx.toFixed(2), +b.cy.toFixed(2), +b.a.toFixed(2), b.hug || 0]) }; keep(); }
@@ -69,7 +69,7 @@ function drop() {
   if (!G || G.end || G.cool > 0 || G.squeeze > 0 || G.left <= 0) return; const b = make(G.cur, 0, 14.4), L = edge(b.R), x = cl(G.aim, -L, L) + (Math.random() - .5) * .02; for (let i = 0; i < b.n; i++) b.x[i] += x; b.box(); b.push(0, -5); world.add(b); Snd.drop();
   G.drops++; G.left--; G.cur = G.next; G.next = pick(); G.cool = .5; hold(); hud(); hints(); if (G.mode === 'endless') store(); else keep();
 }
-const SAY = { [WILD]: 'A rainbow toy! It joins with anything', [POP]: 'A popper! It pops every toy it touches, even the biggest', [STICKY]: 'Sticky slime! Two joins beside it wash it away', [LILI]: 'It’s Lilibert! She gives your toys a big hug' };
+const SAY = { [WILD]: 'A rainbow toy! It joins with anything', [POP]: 'A popper! It pops the two toys closest to it, even whales', [STICKY]: 'Sticky slime! Two joins beside it wash it away', [LILI]: 'It’s Lilibert! She gives your toys a big hug' };
 function hints() { const h = $('#hint'); let t = ''; if (G.end) { h.textContent = ''; return; } if (!save.seen.drop) t = G.drops < 1 ? 'Slide to aim, let go to drop' : G.drops < 4 ? 'Two the same squidge into a bigger one' : ''; if (G.drops >= 4 && !save.seen.drop) save.seen.drop = 1; if (save.seen.drop && !save.seen.sq && G.drops >= 8 && G.charge >= FULL) t = 'Stuck? Tap Squeeze, then grab the toys'; if (SAY[G.cur] && !save.seen['s' + G.cur]) t = SAY[G.cur]; if (G.squeeze > 0) t = 'Grab, squash and drag the toys'; h.textContent = t; }
 let imgs = {}; const pic = (el, id, m) => { const s = icon(id, undefined, m); if (el.src !== s) el.src = s; };
 function hud() {
@@ -108,7 +108,7 @@ function hug(L, dt) {
   L.wait = (L.wait ?? .8) - dt; L.mood = 2; L.moodT = .3; const free = o => normal(o) && !o.held && world.b.includes(o);
   if (L.wait > 0) return; if (!L.pair) {
     const B = world.b.filter(free), far = o => Math.hypot(o.cx - L.cx, o.cy - L.cy) - o.R; let m = 1e9; for (let i = 0; i < B.length; i++) for (let j = i + 1; j < B.length; j++) if (B[i].t === B[j].t) { const d = far(B[i]) + far(B[j]) + Math.hypot(B[i].cx - B[j].cx, B[i].cy - B[j].cy); if (d < m) { m = d; L.pair = [B[i], B[j]]; } }
-    if (!L.pair) { const S = B.filter(o => o.t < 5).sort((a, b) => a.t - b.t).slice(0, 4); for (const o of S) { G.score += o.t + 2; splat(o.cx, o.cy, col(o), o.R, 6); fly(o); } if (S.length) say(L.cx, L.cy + 1.6, 'All tidy!', 1, '#ff9ccb'); return leave(L); } L.time = 0; say(L.cx, L.cy + 1.6, 'Big hug!', 1, '#ff9ccb'); Snd.hello(); buzz(20);
+    if (!L.pair) { const S = B.filter(o => o.t < 5).sort((a, b) => a.t - b.t).slice(0, 2); for (const o of S) { G.score += o.t + 2; splat(o.cx, o.cy, col(o), o.R, 6); fly(o); } if (S.length) say(L.cx, L.cy + 1.6, 'All tidy!', 1, '#ff9ccb'); return leave(L); } L.time = 0; say(L.cx, L.cy + 1.6, 'Big hug!', 1, '#ff9ccb'); Snd.hello(); buzz(20);
   }
   const [a, b] = L.pair, c = L.carry; if ((!c && !free(a)) || !free(b)) { if (c) { slide(a, a.dx, a.dy); a.dx = a.dy = 0; world.add(a); G.carry = L.carry = null; } L.pair = null; if ((L.tries = (L.tries || 0) + 1) > 2) leave(L); return; }
   L.time += dt; a.mood = b.mood = 2; a.moodT = b.moodT = .4; if (!c) { world.tug(a, b, dt * 45); world.tug(L, b, dt * 8); } if (Math.random() < .5) { const o = Math.random() < .5 ? a : b; bits.push({ x: o.cx + (o.dx || 0), y: o.cy + (o.dy || 0) + o.R * .6, vx: (Math.random() - .5) * 3, vy: 5, r: .13, c: '#ff9ccb', a: 0 }); }
@@ -118,11 +118,12 @@ function hug(L, dt) {
 const slide = (o, x, y) => { for (let i = 0; i < o.n; i++) { o.x[i] += x; o.y[i] += y; } o.box(); };
 function fly(o) { gone(o); o.dx = o.dy = o.age_ = 0; o.mood = 2; G.fly.push(o); }
 function leave(L) { if (!world.b.includes(L)) return; fly(L); say(L.cx, L.cy + .6, 'Bye bye!', .9, '#ff9ccb'); }
-// Small toys nearby go pop, and so does every bigger one that the popper touches.
-const touches = (p, o) => { for (let i = 0; i < o.n; i++) if (Math.hypot(o.x[i] - p.cx, o.y[i] - p.cy) < p.R + .8) return true; return false; };
+// A popper takes the two nearest toys that it touches, of any size. The rest only get a push.
+const gapTo = (p, o) => { let m = 1e9; for (let i = 0; i < o.n; i++) m = Math.min(m, Math.hypot(o.x[i] - p.cx, o.y[i] - p.cy)); return m - p.R; };
 function bang(p) {
-  gone(p); Snd.boom(); buzz([40, 30, 60]); G.kick = 1; splat(p.cx, p.cy, '#ff4a3d', 1.4, 30, 5); splat(p.cx, p.cy, '#ffe14d', 1.4, 24, 5); say(p.cx, p.cy, 'Pop!', 1.4, '#ffe14d'); save.n.pops++; quest('pop', 1); nearby(p.cx, p.cy, 2.4);
-  for (const o of [...world.b]) { const dx = o.cx - p.cx, dy = o.cy - p.cy, d = Math.hypot(dx, dy) || 1; if (d > 2.4 + o.R) continue; if (o.t <= 4 || (o.t <= 10 && touches(p, o))) { gone(o); splat(o.cx, o.cy, col(o), o.R, o.t > 4 ? 30 : 9, o.t > 4 ? 4 : 1); const n = o.t > 4 ? (o.t + 1) * (o.t + 2) / 2 : o.t + 2; G.score += n; if (o.t > 4) say(o.cx, o.cy, '+' + n, 1); } else o.push(dx / d * 11, dy / d * 11 + 2); } hud();
+  gone(p); Snd.boom(); buzz([40, 30, 60]); G.kick = 1; splat(p.cx, p.cy, '#ff4a3d', 1.4, 30, 5); splat(p.cx, p.cy, '#ffe14d', 1.4, 24, 5); say(p.cx, p.cy, 'Pop!', 1.4, '#ffe14d'); save.n.pops++; quest('pop', 1); nearby(p.cx, p.cy, 1.7);
+  const hit = world.b.filter(o => o.t <= 10 && gapTo(p, o) < .8).sort((a, b) => gapTo(p, a) - gapTo(p, b)).slice(0, 2);
+  for (const o of [...world.b]) { const dx = o.cx - p.cx, dy = o.cy - p.cy, d = Math.hypot(dx, dy) || 1; if (d > 2.4 + o.R) continue; if (hit.includes(o)) { gone(o); splat(o.cx, o.cy, col(o), o.R, o.t > 4 ? 30 : 9, o.t > 4 ? 4 : 1); const n = o.t > 4 ? (o.t + 1) * (o.t + 2) / 2 : o.t + 2; G.score += n; if (o.t > 4) say(o.cx, o.cy, '+' + n, 1); } else o.push(dx / d * 11, dy / d * 11 + 2); } hud();
 }
 function splat(x, y, c, r, n, k = 1) { if (still) return; for (let i = 0; i < n && bits.length < 220; i++) { const a = Math.random() * 6.28, v = (3 + Math.random() * 7) * (1 + k * .08); bits.push({ x: x + Math.cos(a) * r * .8, y: y + Math.sin(a) * r * .8, vx: Math.cos(a) * v, vy: Math.sin(a) * v + 3, r: .07 + Math.random() * .16 * (1 + k * .06), c, a: 0 }); } }
 function finish(won) {
