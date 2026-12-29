@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = '1.4'; // shown on the home screen and in Settings: raise it with every release
+const VERSION = '1.5'; // shown on the home screen and in Settings: raise it with every release
 const $ = s => document.querySelector(s), cl = (v, a, b) => v < a ? a : v > b ? b : v, still = matchMedia('(prefers-reduced-motion:reduce)').matches, num = n => n.toLocaleString('en-GB'), esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const KEY = 'squidgepot', CAPSULE = 60, FULL = 60, SITE = !!window.SQ_SITE;
 let save = { v: 2, best: 0, coins: 60, own: {}, wear: {}, met: { 0: 4 }, sp: {}, stars: {}, daily: { day: '', best: 0, days: 0 }, loved: {}, n: { joins: 0, whales: 0, squeezes: 0, combo: 0, caps: 0, cracks: 0, pops: 0 }, got: {}, sound: true, music: true, buzz: true, tilt: true, run: null, seen: {},
@@ -39,7 +39,7 @@ function go(s) { screen_ = document.body.dataset.screen = s; bits.length = words
 // ---- a round
 let G = null; const bits = [], words = [];
 // Each day has its own twist. The day's number picks it.
-const TWISTS = [['Moon day', 'Everything floats like on the moon!', { moon: 1 }], ['Fishbowl day', 'The jar is a big round fishbowl!', { shape: 'bowl' }], ['Rainbow day', 'Lots of rainbow toys. They join with anything!', { wild: 7 }], ['Popper party', 'Poppers everywhere. Bang!', { pop: 12 }], ['Ice day', 'Some toys are frozen. Squidge a pair beside them!', { i: 5 }], ['Hourglass day', 'The jar is thin in the middle!', { shape: 'waist' }], ['Bubble day', 'Toys are stuck in bubbles. Pop them!', { b: 5 }], ['Peg day', 'Toys bounce off the pegs!', { p: 2 }], ['Slime day', 'Sticky toys are about. Yuck!', { goo: 4 }], ['My favourite day', 'I will visit your jar lots today!', { lili: 14 }]];
+const TWISTS = [['Moon day', 'Everything floats like on the moon!', { moon: 1 }], ['Fishbowl day', 'The jar is a big round fishbowl!', { shape: 'bowl' }], ['Rainbow day', 'Lots of rainbow toys. They join with anything!', { wild: 7 }], ['Popper party', 'Poppers everywhere. Bang!', { pop: 25 }], ['Ice day', 'Some toys are frozen. Squidge a pair beside them!', { i: 5 }], ['Hourglass day', 'The jar is thin in the middle!', { shape: 'waist' }], ['Bubble day', 'Toys are stuck in bubbles. Pop them!', { b: 5 }], ['Peg day', 'Toys bounce off the pegs!', { p: 2 }], ['Slime day', 'Sticky toys are about. Yuck!', { goo: 4 }], ['My favourite day', 'I will visit your jar lots today!', { lili: 14 }]];
 const dayNo = () => { const d = new Date(); return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5); }, twist = () => TWISTS[dayNo() % TWISTS.length];
 const make = (t, x, y) => { const id = t === WILD && save.mine >= 0 && save.makes[save.mine] ? OWN + save.mine : kind(t); return new Body(t, x, y, t < STONE || id >= OWN || t === LILI ? fit(id) : 0, id); };
 function begin(mode, o = {}) {
@@ -60,7 +60,7 @@ function junk({ s = 0, i = 0, b = 0, g = 0 }) {
 }
 function pick() {
   const a = G.r(), b = G.r(), n = G.picks++, w = G.tw, late = G.mode !== 'order' || G.o.i >= 30; if (late && n % (w.lili || 48) === 7) return LILI; const t = b * 5 | 0; if (n < 3) return Math.min(t, 2);
-  if (late && n >= 10) { let p = .02 * (w.wild || 1); if (a < p) return WILD; if (a < (p += .008 * (w.pop || 1)) || n - G.lastPop >= 80) { G.lastPop = n; return POP; } if (a < (p += .018 * (w.goo || 1))) return STICKY; } return t;
+  if (late && n >= 10) { let p = .02 * (w.wild || 1); if (a < p) return WILD; if (a < (p += .004 * (w.pop || 1)) || n - G.lastPop >= 300) { G.lastPop = n; return POP; } if (a < (p += .018 * (w.goo || 1))) return STICKY; } return t;
 }
 function hold() { G.toy = make(G.cur, 0, 14.4); }
 function store() { if (G?.mode === 'endless' && !G.end) save.run = { seed: G.seed, picks: G.picks, jar: world.shape_, score: G.score, charge: G.charge, whale: G.whale, b: [...world.b, ...(G.carry ? [G.carry] : [])].map(b => [b.t, +b.cx.toFixed(2), +b.cy.toFixed(2), +b.a.toFixed(2), b.hug || 0]) }; keep(); }
