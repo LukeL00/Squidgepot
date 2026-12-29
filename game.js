@@ -38,13 +38,13 @@ function go(s) { screen_ = document.body.dataset.screen = s; bits.length = words
 // ---- a round
 let G = null; const bits = [], words = [];
 // Each day has its own twist. The day's number picks it.
-const TWISTS = [['Moon day', 'Everything floats like on the moon!', { moon: 1 }], ['Fishbowl day', 'The jar is a big round fishbowl!', { shape: 'bowl' }], ['Rainbow day', 'Lots of rainbow toys. They join with anything!', { wild: 5 }], ['Popper party', 'Poppers everywhere. Bang!', { pop: 5 }], ['Ice day', 'Some toys are frozen. Squidge a pair beside them!', { i: 5 }], ['Hourglass day', 'The jar is thin in the middle!', { shape: 'waist' }], ['Bubble day', 'Toys are stuck in bubbles. Pop them!', { b: 5 }], ['Peg day', 'Toys bounce off the pegs!', { p: 2 }], ['Slime day', 'Sticky toys are about. Yuck!', { goo: 4 }], ['My favourite day', 'I will visit your jar lots today!', { lili: 14 }]];
+const TWISTS = [['Moon day', 'Everything floats like on the moon!', { moon: 1 }], ['Fishbowl day', 'The jar is a big round fishbowl!', { shape: 'bowl' }], ['Rainbow day', 'Lots of rainbow toys. They join with anything!', { wild: 5 }], ['Popper party', 'Poppers everywhere. Bang!', { pop: 10 }], ['Ice day', 'Some toys are frozen. Squidge a pair beside them!', { i: 5 }], ['Hourglass day', 'The jar is thin in the middle!', { shape: 'waist' }], ['Bubble day', 'Toys are stuck in bubbles. Pop them!', { b: 5 }], ['Peg day', 'Toys bounce off the pegs!', { p: 2 }], ['Slime day', 'Sticky toys are about. Yuck!', { goo: 4 }], ['My favourite day', 'I will visit your jar lots today!', { lili: 14 }]];
 const dayNo = () => { const d = new Date(); return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5); }, twist = () => TWISTS[dayNo() % TWISTS.length];
 const make = (t, x, y) => { const id = t === WILD && save.mine >= 0 && save.makes[save.mine] ? OWN + save.mine : kind(t); return new Body(t, x, y, t < STONE || id >= OWN || t === LILI ? fit(id) : 0, id); };
 function begin(mode, o = {}) {
   const run = mode === 'endless' && !o.fresh && o.seed == null ? save.run : null, tw = mode === 'daily' ? twist()[2] : {}, q = mode === 'order' ? ORDERS[o.i] : {};
   const seed = run?.seed ?? o.seed ?? (mode === 'daily' ? +today() * 7 : mode === 'order' ? 991 + o.i * 77 : Math.random() * 16777216 | 0);
-  G = { mode, o, tw, q, seed, score: 0, combo: 0, comboT: 0, charge: FULL, squeeze: 0, cool: 0, drops: 0, picks: 0, left: Infinity, aim: 0, end: 0, won: false, made: Array(12).fill(0), r: rng(seed), whale: 0, over: 0, top: 0, joins: 0, t: 0, kick: 0, beat: o.beat || 0 };
+  G = { mode, o, tw, q, seed, score: 0, combo: 0, comboT: 0, charge: FULL, squeeze: 0, cool: 0, drops: 0, picks: 0, lastPop: 0, left: Infinity, aim: 0, end: 0, won: false, fly: [], hugged: 0, made: Array(12).fill(0), r: rng(seed), whale: 0, over: 0, top: 0, joins: 0, t: 0, kick: 0, beat: o.beat || 0 };
   world = new World(q.W || 10, tw.shape || q.shape || (run ? run.jar || 'jar' : o.jar || (mode === 'endless' && save.jars[save.jar] ? save.jar : 'jar')), PEGS[q.p ?? tw.p] || []); if (tw.moon) world.g = 11;
   if (mode === 'order') G.left = q.drops; if (mode === 'daily') G.left = 70; if (mode === 'duel') G.left = Infinity;
   junk({ s: q.s, i: q.i || tw.i, b: q.b || tw.b, g: q.g });
@@ -59,16 +59,16 @@ function junk({ s = 0, i = 0, b = 0, g = 0 }) {
 }
 function pick() {
   const a = G.r(), b = G.r(), n = G.picks++, w = G.tw, late = G.mode !== 'order' || G.o.i >= 30; if (late && n % (w.lili || 48) === 7) return LILI; const t = b * 5 | 0; if (n < 3) return Math.min(t, 2);
-  if (late && n >= 10) { let p = .03 * (w.wild || 1); if (a < p) return WILD; if (a < (p += .03 * (w.pop || 1))) return POP; if (a < (p += .018 * (w.goo || 1))) return STICKY; } return t;
+  if (late && n >= 10) { let p = .03 * (w.wild || 1); if (a < p) return WILD; if (a < (p += .012 * (w.pop || 1)) || n - G.lastPop >= 50) { G.lastPop = n; return POP; } if (a < (p += .018 * (w.goo || 1))) return STICKY; } return t;
 }
 function hold() { G.toy = make(G.cur, 0, 14.4); }
-function store() { if (G?.mode === 'endless' && !G.end) save.run = { seed: G.seed, picks: G.picks, jar: world.shape_, score: G.score, charge: G.charge, whale: G.whale, b: world.b.map(b => [b.t, +b.cx.toFixed(2), +b.cy.toFixed(2), +b.a.toFixed(2), b.hug || 0]) }; keep(); }
+function store() { if (G?.mode === 'endless' && !G.end) save.run = { seed: G.seed, picks: G.picks, jar: world.shape_, score: G.score, charge: G.charge, whale: G.whale, b: [...world.b, ...(G.carry ? [G.carry] : [])].map(b => [b.t, +b.cx.toFixed(2), +b.cy.toFixed(2), +b.a.toFixed(2), b.hug || 0]) }; keep(); }
 const edge = r => world.half(13.1) - r * 1.05;
 function drop() {
   if (!G || G.end || G.cool > 0 || G.squeeze > 0 || G.left <= 0) return; const b = make(G.cur, 0, 14.4), L = edge(b.R), x = cl(G.aim, -L, L) + (Math.random() - .5) * .02; for (let i = 0; i < b.n; i++) b.x[i] += x; b.box(); b.push(0, -5); world.add(b); Snd.drop();
   G.drops++; G.left--; G.cur = G.next; G.next = pick(); G.cool = .5; hold(); hud(); hints(); if (G.mode === 'endless') store(); else keep();
 }
-const SAY = { [WILD]: 'A rainbow toy! It joins with anything', [POP]: 'A popper! It clears a space', [STICKY]: 'Sticky slime! Two joins beside it wash it away', [LILI]: 'It’s Lilibert! Joins beside her count double' };
+const SAY = { [WILD]: 'A rainbow toy! It joins with anything', [POP]: 'A popper! It pops every toy it touches, even the biggest', [STICKY]: 'Sticky slime! Two joins beside it wash it away', [LILI]: 'It’s Lilibert! She gives your toys a big hug' };
 function hints() { const h = $('#hint'); let t = ''; if (G.end) { h.textContent = ''; return; } if (!save.seen.drop) t = G.drops < 1 ? 'Slide to aim, let go to drop' : G.drops < 4 ? 'Two the same squidge into a bigger one' : ''; if (G.drops >= 4 && !save.seen.drop) save.seen.drop = 1; if (save.seen.drop && !save.seen.sq && G.drops >= 8 && G.charge >= FULL) t = 'Stuck? Tap Squeeze, then grab the toys'; if (SAY[G.cur] && !save.seen['s' + G.cur]) t = SAY[G.cur]; if (G.squeeze > 0) t = 'Grab, squash and drag the toys'; h.textContent = t; }
 let imgs = {}; const pic = (el, id, m) => { const s = icon(id, undefined, m); if (el.src !== s) el.src = s; };
 function hud() {
@@ -91,20 +91,37 @@ function nearby(x, y, R) {
 }
 function burst(b) { b.bub = 0; b.age = 0; splat(b.cx, b.cy, '#e6fbff', b.R, 10); Snd.fizz(2); }
 function joined(a, b, t = a.t) {
-  const n = t + 1, c = world.join(a, b, t), lili = world.b.find(o => o.t === LILI && Math.hypot(o.cx - c.cx, o.cy - c.cy) < 3.4 + TOYS[kind(Math.min(n, 10))].r); G.combo = G.comboT > 0 ? G.combo + 1 : 1; G.comboT = 1.3; G.joins++;
+  const n = t + 1, c = world.join(a, b, t), lili = G.hugged; G.combo = G.comboT > 0 ? G.combo + 1 : 1; G.comboT = 1.3; G.joins++;
   const k = G.combo, pts = (Math.round((n + 1) * (n + 2) / 2 * (1 + (k - 1) * .5)) + (c.gone ? 1000 : 0)) * (lili ? 2 : 1); G.score += pts; G.made[n]++; G.top = Math.max(G.top, n); save.n.joins++; save.n.combo = Math.max(save.n.combo, k); if (n === 10) { save.n.whales++; G.whale++; }
   if (c.gone) toast(`Two ${TOYS[kind(10)].name.toLowerCase()}s! 1,000 extra`); else { c.fin = fit(c.id); meet(n); }
   const was = G.charge / FULL | 0; G.charge = Math.min(FULL * 3, G.charge + n + 1); if ((G.charge / FULL | 0) > was && !save.seen.sq) hints();
   // the longer the chain, the higher the note, the bigger the splat and the more the whole jar wobbles
   Snd.join(n, k - 1); if (k > 2) Snd.fizz(k); buzz(n > 6 || k > 3 ? [20, 30, 40] : 10 + n * 3); splat(c.cx, c.cy, col(a), TOYS[kind(Math.min(n, 10))].r, 8 + n * 2 + k * 5, k); if (k > 1) { G.kick = Math.min(1, k * .16); for (const o of world.b) if (o !== c) o.push((Math.random() - .5) * k * .7, Math.random() * k * .5); }
   say(c.cx, c.cy + .4, '+' + pts, .7 + n * .07, lili ? '#ff9ccb' : 0); if (k > 1) say(c.cx, c.cy + 1.5, k > 6 ? `Wow! ${k} in a row!` : `${k} in a row!`, .8 + Math.min(.9, k * .13), ['#ffd23f', '#ffd23f', '#ff9f43', '#ff7ab8', '#9be2ff', '#b6ff8f'][Math.min(5, k - 2)]);
-  if (lili) { lili.mood = 2; if (++lili.hug >= 6) { gone(lili); splat(lili.cx, lili.cy, '#ff9ccb', 1.3, 40); G.score += 300; say(lili.cx, lili.cy + .5, 'Bye bye! +300', 1, '#ff9ccb'); Snd.hello(); } }
   nearby(c.cx, c.cy, TOYS[kind(Math.min(n, 10))].r + .5); hud(); goals(); quest('join', 1); quest('make' + n, 1); quest('chain', k, 1); quest('score', G.score, 1);
   if (G.mode === 'duel') Duel.joined(n, k); if (G.mode === 'order' && !G.end && G.q.want.every(([t, c]) => G.made[t] >= c)) finish(true);
 }
+// Lilibert's big hug: the two nearest matching toys are drawn together and join for double points. With no pair she
+// carries off the smallest toys instead. Either way she then floats out of the jar.
+function hug(L, dt) {
+  L.wait = (L.wait ?? .8) - dt; L.mood = 2; L.moodT = .3; const free = o => normal(o) && !o.held && world.b.includes(o);
+  if (L.wait > 0) return; if (!L.pair) {
+    const B = world.b.filter(free), far = o => Math.hypot(o.cx - L.cx, o.cy - L.cy) - o.R; let m = 1e9; for (let i = 0; i < B.length; i++) for (let j = i + 1; j < B.length; j++) if (B[i].t === B[j].t) { const d = far(B[i]) + far(B[j]) + Math.hypot(B[i].cx - B[j].cx, B[i].cy - B[j].cy); if (d < m) { m = d; L.pair = [B[i], B[j]]; } }
+    if (!L.pair) { const S = B.filter(o => o.t < 5).sort((a, b) => a.t - b.t).slice(0, 4); for (const o of S) { G.score += o.t + 2; splat(o.cx, o.cy, col(o), o.R, 6); fly(o); } if (S.length) say(L.cx, L.cy + 1.6, 'All tidy!', 1, '#ff9ccb'); return leave(L); } L.time = 0; say(L.cx, L.cy + 1.6, 'Big hug!', 1, '#ff9ccb'); Snd.hello(); buzz(20);
+  }
+  const [a, b] = L.pair, c = L.carry; if ((!c && !free(a)) || !free(b)) { if (c) { slide(a, a.dx, a.dy); a.dx = a.dy = 0; world.add(a); G.carry = L.carry = null; } L.pair = null; if ((L.tries = (L.tries || 0) + 1) > 2) leave(L); return; }
+  L.time += dt; a.mood = b.mood = 2; a.moodT = b.moodT = .4; if (!c) { world.tug(a, b, dt * 45); world.tug(L, b, dt * 8); } if (Math.random() < .5) { const o = Math.random() < .5 ? a : b; bits.push({ x: o.cx + (o.dx || 0), y: o.cy + (o.dy || 0) + o.R * .6, vx: (Math.random() - .5) * 3, vy: 5, r: .13, c: '#ff9ccb', a: 0 }); }
+  if (L.time > .45 && !c) { if (a.cy < b.cy) L.pair.reverse(); const o = L.pair[0]; for (const [k, f] of fingers) if (f.b === o) fingers.delete(k); gone(o); o.dx = o.dy = 0; L.carry = G.carry = o; } // something in the way: she lifts the top one over
+  else if (c) { const k = Math.min(1, (L.time - .45) / .55), e = k * k * (3 - 2 * k), X = b.cx - a.cx, Y = b.cy + (a.R + b.R) * .55 - a.cy; a.dx = X * e; a.dy = Y * e + Math.sin(k * Math.PI) * (1.2 + Math.abs(X) * .3); if (k === 1) { slide(a, X, Y); a.dx = a.dy = 0; L.carry = G.carry = null; G.hugged = 1; joined(a, b); G.hugged = 0; leave(L); } }
+}
+const slide = (o, x, y) => { for (let i = 0; i < o.n; i++) { o.x[i] += x; o.y[i] += y; } o.box(); };
+function fly(o) { gone(o); o.dx = o.dy = o.age_ = 0; o.mood = 2; G.fly.push(o); }
+function leave(L) { if (!world.b.includes(L)) return; fly(L); say(L.cx, L.cy + .6, 'Bye bye!', .9, '#ff9ccb'); }
+// Small toys nearby go pop, and so does every bigger one that the popper touches.
+const touches = (p, o) => { for (let i = 0; i < o.n; i++) if (Math.hypot(o.x[i] - p.cx, o.y[i] - p.cy) < p.R + .8) return true; return false; };
 function bang(p) {
   gone(p); Snd.boom(); buzz([40, 30, 60]); G.kick = 1; splat(p.cx, p.cy, '#ff4a3d', 1.4, 30, 5); splat(p.cx, p.cy, '#ffe14d', 1.4, 24, 5); say(p.cx, p.cy, 'Pop!', 1.4, '#ffe14d'); save.n.pops++; quest('pop', 1); nearby(p.cx, p.cy, 2.4);
-  for (const o of [...world.b]) { const dx = o.cx - p.cx, dy = o.cy - p.cy, d = Math.hypot(dx, dy) || 1; if (d > 2.4 + o.R) continue; if (o.t <= 4) { gone(o); splat(o.cx, o.cy, col(o), o.R, 9); G.score += o.t + 2; } else o.push(dx / d * 11, dy / d * 11 + 2); } hud();
+  for (const o of [...world.b]) { const dx = o.cx - p.cx, dy = o.cy - p.cy, d = Math.hypot(dx, dy) || 1; if (d > 2.4 + o.R) continue; if (o.t <= 4 || (o.t <= 10 && touches(p, o))) { gone(o); splat(o.cx, o.cy, col(o), o.R, o.t > 4 ? 30 : 9, o.t > 4 ? 4 : 1); const n = o.t > 4 ? (o.t + 1) * (o.t + 2) / 2 : o.t + 2; G.score += n; if (o.t > 4) say(o.cx, o.cy, '+' + n, 1); } else o.push(dx / d * 11, dy / d * 11 + 2); } hud();
 }
 function splat(x, y, c, r, n, k = 1) { if (still) return; for (let i = 0; i < n && bits.length < 220; i++) { const a = Math.random() * 6.28, v = (3 + Math.random() * 7) * (1 + k * .08); bits.push({ x: x + Math.cos(a) * r * .8, y: y + Math.sin(a) * r * .8, vx: Math.cos(a) * v, vy: Math.sin(a) * v + 3, r: .07 + Math.random() * .16 * (1 + k * .06), c, a: 0 }); } }
 function finish(won) {
@@ -156,7 +173,7 @@ function tick(dt) {
     G.t += dt; G.cool -= dt; G.comboT -= dt; G.kick *= .9; const dir = (keys.has('arrowright') || keys.has('d') ? 1 : 0) - (keys.has('arrowleft') || keys.has('a') ? 1 : 0); if (dir) { const L = edge(G.toy.R); G.keyT = Math.min(1, (G.keyT || .25) + dt * 2); G.aim = cl(cl(G.aim, -L, L) + dir * dt * 10 * G.keyT, -L, L); } else G.keyT = .25;
     if (G.squeeze > 0) { G.squeeze -= dt; if (G.squeeze <= 0) { for (const f of fingers.values()) if (f.b) f.b.held = null; fingers.clear(); hud(); hints(); } }
     if (G.shake > 0) { G.shake -= dt; for (const b of B) b.push(Math.sin(T * 34) * 3.4, Math.random() * 2.2); } // pebbles rattle too, on purpose
-    const L = B.find(b => b.t === LILI); if (L && !G.end) for (let i = 0; i < B.length; i++) for (let j = i + 1; j < B.length; j++) if (B[i].t === B[j].t && normal(B[i]) && normal(B[j]) && Math.hypot(B[i].cx - L.cx, B[i].cy - L.cy) < 4.5 && Math.hypot(B[j].cx - L.cx, B[j].cy - L.cy) < 4.5) world.tug(B[i], B[j], dt * 6); for (const b of B) if (b.t === STICKY) world.goo(b, dt);
+    for (const L of [...B]) if (L.t === LILI && L.landed && !G.end) hug(L, dt); for (const f of G.fly) { f.age_ += dt; f.dy += dt * (2 + f.age_ * 9); f.dx = Math.sin(f.age_ * 6) * .25; } G.fly = G.fly.filter(f => f.cy + f.dy < 18); for (const b of B) if (b.t === STICKY) world.goo(b, dt);
   }
   world.step(dt);
   for (const b of B) { if (!b.landed && world.touch.has(b)) { b.landed = 1; const v = Math.abs(b.fall || 0); if (G && v > 3) { Snd.land(b.R, v); b.mood = Math.max(b.mood, v > 10 ? 1 : 0); b.moodT = .35; } if (G && b.t >= WILD && !save.sp[b.t]) { save.sp[b.t] = 1; } if (G && SAY[b.t]) save.seen['s' + b.t] = 1; if (G && b.t === LILI) { b.hug = 0; b.mood = 2; b.moodT = 1.5; Snd.hello(); say(b.cx, b.cy + 1.6, 'Hello!', .9, '#ff9ccb'); } if (G && b.t === POP) b.fuse = 1; } b.hug ||= 0; b.fall = b.my; if (b.held) { b.mood = 1; b.moodT = .5; } else if (b.moodT > 0) { b.moodT -= dt; if (b.moodT <= 0) b.mood = 0; } else b.mood = b.t === LILI ? 0 : b.squash > .3 ? 1 : 0; b.flash *= .9; }
@@ -165,7 +182,7 @@ function tick(dt) {
     const used = new Set(); for (const [a, b] of [...world.hits]) {
       if (used.has(a) || used.has(b)) continue; if (a.bub || b.bub) { const u = a.bub ? a : b, o = u === a ? b : a; if (G && !o.bub && Math.hypot(o.mx || 0, o.my || 0) > 3) burst(u); continue; } if (a.age < .05 || b.age < .05 || !world.b.includes(a) || !world.b.includes(b)) continue; let t = -1;
       if (a.t === b.t && normal(a) && normal(b)) t = a.t; else if (a.t === WILD && normal(b)) t = b.t; else if (b.t === WILD && normal(a)) t = a.t; if (t < 0) continue; used.add(a).add(b); if (a.held || b.held) for (const [k, f] of fingers) if (f.b === a || f.b === b) fingers.delete(k);
-      if (G) joined(a, b, t); else { const c = world.join(a, b, t); if (!c.gone) c.fin = fit(c.id); splat(c.cx, c.cy, col(a), c.gone ? 3 : c.R, 8); } if (G?.end) break;
+      if (G) { G.hugged = world.b.some(o => o.pair && o.pair.includes(a) && o.pair.includes(b)); joined(a, b, t); if (G) { if (G.hugged) for (const o of [...world.b]) if (o.pair && o.pair.includes(a)) leave(o); G.hugged = 0; } } else { const c = world.join(a, b, t); if (!c.gone) c.fin = fit(c.id); splat(c.cx, c.cy, col(a), c.gone ? 3 : c.R, 8); } if (G?.end) break;
     }
     if (G && !G.end) for (const b of [...world.b]) if (b.fuse > 0) { b.fuse -= dt; b.flash = Math.sin(b.fuse * 26) > 0 ? .8 : 0; if (b.fuse <= 0) bang(b); }
   }
@@ -182,11 +199,11 @@ function draw() {
   const { w, h, S, ox, oy, d } = V; fx.setTransform(d, 0, 0, d, 0, 0); fx.clearRect(0, 0, w, h); const gl = P && !lost; if (gl) P.clear(cg.width, cg.height);
   if (screen_ === 'table') { if (gl) { table.draw(P); const q = table.topAt(); if (save.hat >= 0 && q) { fx.scale(1, -1); putHat(fx, q[0], -q[1], q[2] * .62, -q[3]); } } return; } if (screen_ === 'den') return Den.draw(fx, gl);
   const list = [...world.b]; if (G && !G.end && G.left > 0 && !(G.squeeze > 0)) { const b = G.toy, L = edge(b.R), x = cl(G.aim, -L, L), g = cl(1 - Math.max(0, G.cool) * 2.4, 0, 1), dx = x - b.cx, wob = Math.sin(T * 5) * .02; b.grow = g || .01; b.tilt = (b.tilt || 0) * .85 + cl(dx, -1, 1) * .3; for (let i = 0; i < b.n; i++) { b.y[i] = 14.4 + b.qy[i] * b.grow * (1 - wob); b.x[i] = x + b.qx[i] * b.grow * (1 + wob) - b.tilt * Math.max(0, 14.4 - b.y[i]) * .5; } b.box(); b.cx = x; list.push(b); }
-  if (gl) P.jar(list, [(w / 2 - ox) / S, (oy - h / 2) / S, 2 * S / w, 2 * S / h], T); const kick = G && !still && G.kick > .03 ? `translate(${Math.sin(T * 60) * G.kick * 5}px,${Math.cos(T * 47) * G.kick * 4}px)` : ''; if (cg.style.transform !== kick) for (const c of [cb, cg, cf]) c.style.transform = kick;
+  if (G) list.push(...G.fly, ...(G.carry ? [G.carry] : [])); if (gl) P.jar(list, [(w / 2 - ox) / S, (oy - h / 2) / S, 2 * S / w, 2 * S / h], T); const kick = G && !still && G.kick > .03 ? `translate(${Math.sin(T * 60) * G.kick * 5}px,${Math.cos(T * 47) * G.kick * 4}px)` : ''; if (cg.style.transform !== kick) for (const c of [cb, cg, cf]) c.style.transform = kick;
   fx.save(); fx.translate(ox, oy); fx.scale(S, -S); if (!gl) for (const b of list) flatToy(fx, b);
   for (const b of world.b) if (b.bub) { const r = b.R * 1.32; fx.fillStyle = '#dff8ff2e'; fx.strokeStyle = '#ffffffc0'; fx.lineWidth = .07; fx.beginPath(); fx.arc(b.cx, b.cy, r, 0, 7); fx.fill(); fx.stroke(); disc(fx, b.cx - r * .45, b.cy + r * .5, r * .2, r * .12, '#ffffffd0', .7); }
   if (save.hat >= 0 && (G || screen_ === 'home')) { let m = null; for (const b of world.b) if (b.t <= 10 && !b.ice && (!m || b.t > m.t)) m = b; if (m) { let k = 0; const ux = -Math.sin(m.a), uy = Math.cos(m.a); let best = -1e9; for (let i = 0; i < m.n; i++) { const v = (m.x[i] - m.cx) * ux + (m.y[i] - m.cy) * uy - Math.abs((m.x[i] - m.cx) * uy - (m.y[i] - m.cy) * ux) * 1.1; if (v > best) { best = v; k = i; } } putHat(fx, m.cx + ux * best * .93, m.cy + uy * best * .93, m.R * .62, m.a); } }
-  if (G && list.length > world.b.length) { const b = G.toy; fx.fillStyle = '#ffffff90'; for (let y = 13.6 - b.R; y > .5; y -= .62) { if (world.b.some(o => Math.hypot(o.cx - b.cx, o.cy - y) < o.R)) break; fx.beginPath(); fx.arc(b.cx, y, .07, 0, 7); fx.fill(); } }
+  if (G && !G.end && G.left > 0 && !(G.squeeze > 0)) { const b = G.toy; fx.fillStyle = '#ffffff90'; for (let y = 13.6 - b.R; y > .5; y -= .62) { if (world.b.some(o => Math.hypot(o.cx - b.cx, o.cy - y) < o.R)) break; fx.beginPath(); fx.arc(b.cx, y, .07, 0, 7); fx.fill(); } }
   glassFront(fx, world, SET);
   if (G) { const o = G.over || 0, top = Math.max(0, ...world.b.filter(b => b.age > 1).map(b => b.y1)), H = world.half(world.H); if (top > 9.2) { fx.setLineDash([.4, .4]); fx.lineWidth = .1 + (o > 0 ? .06 : 0); fx.strokeStyle = o > 0 ? `rgba(255,63,128,${.7 + .3 * Math.sin(T * 14)})` : '#ffd23fb0'; fx.beginPath(); fx.moveTo(-H + .2, world.H); fx.lineTo(H - .2, world.H); fx.stroke(); fx.setLineDash([]); } if (G.squeeze > 0) { fx.strokeStyle = '#ffd23f'; fx.lineWidth = .28; fx.beginPath(); fx.moveTo(-5, 13.75); fx.lineTo(-5 + 10 * G.squeeze / 6, 13.75); fx.stroke(); } }
   for (const b of bits) { fx.globalAlpha = cl(1 - b.a / .7, 0, 1); fx.fillStyle = b.c; fx.beginPath(); fx.arc(b.x, b.y, b.r, 0, 7); fx.fill(); } fx.globalAlpha = 1; fx.scale(1, -1); fx.textAlign = 'center'; fx.lineJoin = 'round';

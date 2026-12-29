@@ -10,7 +10,7 @@ const two = (x, y, z, h, w) => [[x, y, z, h, w], [-x, y, z, h, w]];
 
 // id 0-10 toy shop, 11 pebble, 12 rainbow, 13 popper, 14 sticky, 15 Lilibert, 20-63 the other sets (sets.js), 70-75 your own, 76 the one being made
 const STONE = 11, WILD = 12, POP = 13, STICKY = 14, LILI = 15, OWN = 70, DRAFT = 76;
-const RAD = [.46, .62, .82, 1.02, 1.24, 1.5, 1.76, 2.02, 2.3, 2.62, 3], NPT = [14, 16, 22, 22, 24, 30, 36, 34, 40, 40, 40];
+const RAD = [.46, .62, .82, 1.02, 1.24, 1.5, 1.76, 2.02, 2.3, 2.62, 2.78], NPT = [14, 16, 22, 22, 24, 30, 36, 34, 40, 40, 40];
 let SET = 0; const kind = t => t > 10 || !SET ? t : 9 + SET * 11 + t; // which toy a step of the chain is, in the chosen set
 // r: size in the jar (the jar is 10 wide). n: points around the edge. face: height and size.
 const TOYS = [ // ids 0 to 10: the toy shop set
@@ -37,7 +37,7 @@ const TOYS = [ // ids 0 to 10: the toy shop set
   { name: 'Octopus', r: 2.62, n: 40, col: '#ff6f56', alt: '#ffd3a8', face: [.02, 1],
     shape: (x, y, z) => { let r = ell(x, y, z, .98, 1.02, .98) - .05 * Math.max(0, -y);
       for (let i = 0; i < 8; i++) { const a = (i + .5) * Math.PI / 4; r += .2 * bump(x, y, z, Math.cos(a), -.72, Math.sin(a), .022); } return r; } },
-  { name: 'Whale', r: 3, n: 40, col: '#4cb8ff', alt: '#f1fbff', face: [-.02, 1.05],
+  { name: 'Whale', r: 2.78, n: 40, col: '#4cb8ff', alt: '#f1fbff', face: [-.02, 1.05],
     shape: (x, y, z) => ell(x, y, z, 1.12, .9, 1) + .3 * bump(x, y, z, 1, .62, -.1, .016) + .24 * bump(x, y, z, .72, .85, -.1, .012) + .12 * (bump(x, y, z, .75, -.6, .6, .02) + bump(x, y, z, -.75, -.6, .6, .02)) },
   // Not a squishy: hard, never joins, cracks when something squidges beside it.
   { name: 'Pebble', r: .95, n: 18, col: '#8f97a3', alt: '#c9d0d9', face: [-.05, 1.05], stone: 1,
