@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = '1.9'; // shown on the home screen and in Settings: raise it with every release
+const VERSION = '1.10'; // shown on the home screen and in Settings: raise it with every release
 const $ = s => document.querySelector(s), cl = (v, a, b) => v < a ? a : v > b ? b : v, still = matchMedia('(prefers-reduced-motion:reduce)').matches, num = n => n.toLocaleString('en-GB'), esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const KEY = 'squidgepot', CAPSULE = 60, FULL = 60, SITE = !!window.SQ_SITE;
 let save = { v: 2, best: 0, coins: 60, own: {}, wear: {}, met: { 0: 4 }, sp: {}, stars: {}, daily: { day: '', best: 0, days: 0 }, loved: {}, n: { joins: 0, whales: 0, squeezes: 0, combo: 0, caps: 0, cracks: 0, pops: 0 }, got: {}, sound: true, music: true, buzz: true, run: null, seen: {},
@@ -11,7 +11,7 @@ try { // an older save is carried over: nothing already earned is lost
 const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch { } };
 const today = () => { const d = new Date(); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate() + ''; };
 const setOf = id => id < 11 ? 0 : id >= 20 && id < 64 ? (id - 20) / 11 + 1 | 0 : -1, stepOf = id => id < 11 ? id : (id - 20) % 11;
-const knows = id => id === LILI || id === BANANA || (id >= OWN ? !!save.makes[id - OWN] : id >= 64 ? !!save.secret[id] : setOf(id) >= 0 ? !!save.sets[setOf(id)] && (save.met[setOf(id)] ?? -1) >= stepOf(id) : !!save.sp[id]);
+const knows = id => id === LILI || id === BANANA || id === PIZZA || (id >= OWN ? !!save.makes[id - OWN] : id >= 64 ? !!save.secret[id] : setOf(id) >= 0 ? !!save.sets[setOf(id)] && (save.met[setOf(id)] ?? -1) >= stepOf(id) : !!save.sp[id]);
 const owned = (id, f) => knows(id) && (f === 0 || !!save.own[id + '_' + f]), fit = id => id >= OWN ? save.makes[id - OWN]?.f || 0 : id >= 64 ? [6, 4, 9, 5, 1, 3][id - 64] : save.wear[id] || 0;
 const styleLili = () => { const T = TOYS[LILI], [h, s, d] = save.lili; T.hair = HAIR[h] || HAIR[0]; T.skin = T.col = SKIN[s] || SKIN[0]; T.dress = DRESS[d] || DRESS[0]; }, loadMakes = () => save.makes.forEach((o, i) => { TOYS[OWN + i] = ownToy(o); });
 SET = save.sets[save.set] ? save.set : 0; styleLili(); loadMakes();
@@ -70,7 +70,7 @@ function junk({ s = 0, i = 0, b = 0, g = 0 }) {
   for (const [t, m] of L) { const c = n % 4, w = Math.min(3.6, world.half(y) - 1.3); const o = make(t, (c - 1.5) / 1.5 * w, y); if (m) o.ice = 1; o.landed = 1; world.add(o); if (++n % 4 === 0) y += 2.2; } for (let k = 0; k < b; k++) { const o = make(1 + k % 3, (k - (b - 1) / 2) * 1.9, 8 + k % 2); o.bub = 1; o.landed = 1; world.add(o); } for (let k = 0; k < 70; k++) world.step(1 / 60); for (const o of world.b) o.age = 1;
 }
 function pick() {
-  const a = G.r(), b = G.r(), n = G.picks++, w = G.tw, late = G.mode !== 'order' || G.o.i >= 30; if (late && n % (w.lili || 48) === 7) return LILI; if (G.mode !== 'order' && G.mode !== 'duel' && (n % 45 === 18 || n % 45 === 25)) return BANANA; /* bananas come in twos */ const t = b * 5 | 0; if (n < 3) return Math.min(t, 2);
+  const a = G.r(), b = G.r(), n = G.picks++, w = G.tw, late = G.mode !== 'order' || G.o.i >= 30; if (late && n % (w.lili || 48) === 7) return LILI; if (G.mode !== 'order' && G.mode !== 'duel' && (n % 45 === 18 || n % 45 === 25)) return (n / 45 | 0) % 2 ? BANANA : PIZZA; /* two pizzas, then two bananas, and so on */ const t = b * 5 | 0; if (n < 3) return Math.min(t, 2);
   if (late && n >= 10) { let p = .02 * (w.wild || 1); if (a < p) return WILD; if (a < (p += .004 * (w.pop || 1)) || n - G.lastPop >= 300) { G.lastPop = n; return POP; } if (a < (p += .018 * (w.goo || 1))) return STICKY; } return t;
 }
 function hold() { G.toy = make(G.cur, 0, 14.4); }
@@ -80,7 +80,7 @@ function drop() {
   if (!G || G.end || G.cool > 0 || G.squeeze > 0 || G.left <= 0) return; const b = make(G.cur, 0, 14.4), L = edge(b.R), x = cl(G.aim, -L, L) + (Math.random() - .5) * .02; for (let i = 0; i < b.n; i++) b.x[i] += x; b.box(); b.push(0, -5); world.add(b); Snd.drop();
   G.drops++; G.left--; G.cur = G.next; G.next = pick(); G.cool = .5; hold(); hud(); hints(); if (G.mode === 'endless') store(); else keep();
 }
-const SAY = { [WILD]: 'A rainbow toy! It joins with anything', [POP]: 'A popper! It pops the two toys closest to it, even whales', [STICKY]: 'Sticky slime! Two joins beside it wash it away', [LILI]: 'It’s Lilibert! She gives your toys a big hug', [BANANA]: 'A banana! Put two together for a banana split' };
+const SAY = { [WILD]: 'A rainbow toy! It joins with anything', [POP]: 'A popper! It pops the two toys closest to it, even whales', [STICKY]: 'Sticky slime! Two joins beside it wash it away', [LILI]: 'It’s Lilibert! She gives your toys a big hug', [BANANA]: 'A banana! Put two together for a banana split', [PIZZA]: 'A pizza slice! Put two together for a pizza party' };
 function hints() { const h = $('#hint'); let t = ''; if (G.end) { h.textContent = ''; return; } if (!save.seen.drop) t = G.drops < 1 ? 'Slide to aim, let go to drop' : G.drops < 4 ? 'Two the same squidge into a bigger one' : ''; if (G.drops >= 4 && !save.seen.drop) save.seen.drop = 1; if (save.seen.drop && !save.seen.sq && G.drops >= 8 && G.charge >= FULL) t = 'Stuck? Tap Squeeze, then grab the toys'; if (SAY[G.cur] && !save.seen['s' + G.cur]) t = SAY[G.cur]; if (G.squeeze > 0) t = 'Grab, squash and drag the toys'; h.textContent = t; }
 let imgs = {}; const pic = (el, id, m) => { const s = icon(id, undefined, m); if (el.src !== s) el.src = s; };
 function hud() {
@@ -101,7 +101,7 @@ function nearby(x, y, R) {
     if (p.t === STONE) { gone(p); splat(p.cx, p.cy, '#8f97a3', 1, 16); Snd.crack(); save.n.cracks++; G.score += 25; say(p.cx, p.cy, 'Crack! +25'); } else if (p.ice) { p.ice = 0; p.flash = 1; p.moodT = 1; p.mood = 2; splat(p.cx, p.cy, '#c8ecff', p.R, 14); Snd.crack(); say(p.cx, p.cy, 'Melted!'); } else if (p.bub) burst(p);
     else if (p.t === STICKY && ++p.hug >= 2) { gone(p); splat(p.cx, p.cy, col(p), 1, 20); Snd.squelch(1); G.score += 40; say(p.cx, p.cy, 'Washed away! +40'); } }
 }
-function split(a, b) { const x = (a.cx + b.cx) / 2, y = (a.cy + b.cy) / 2; gone(a); gone(b); for (const c of ['#ffdc3c', '#fff6d8', '#ff9ccb']) splat(x, y, c, 1.1, 14, 3); if (!still) rings.push({ x, y, r: 1, a: 0, c: '#ffdc3c' }); G.score += 60; say(x, y, '+60', 1); say(x, y + 1.3, 'Banana split!', 1.2, '#ffe14d'); Snd.join(5, 3); Snd.fizz(3); buzz([20, 30, 40]); nearby(x, y, 1.5); hud(); }
+function split(a, b) { const za = a.t === PIZZA, x = (a.cx + b.cx) / 2, y = (a.cy + b.cy) / 2; gone(a); gone(b); for (const c of za ? ['#ffcb45', '#e2573a', '#4caf3f'] : ['#ffdc3c', '#fff6d8', '#ff9ccb']) splat(x, y, c, 1.1, 14, 3); if (!still) rings.push({ x, y, r: 1, a: 0, c: '#ffdc3c' }); G.score += 60; say(x, y, '+60', 1); say(x, y + 1.3, za ? 'Pizza party!' : 'Banana split!', 1.2, '#ffe14d'); Snd.join(5, 3); Snd.fizz(3); buzz([20, 30, 40]); nearby(x, y, 1.5); hud(); }
 function burst(b) { b.bub = 0; b.age = 0; splat(b.cx, b.cy, '#e6fbff', b.R, 10); Snd.fizz(2); }
 function joined(a, b, t = a.t) {
   const n = t + 1, c = world.join(a, b, t), lili = G.hugged; G.combo = G.comboT > 0 ? G.combo + 1 : 1; G.comboT = 1.3; G.joins++;
@@ -190,7 +190,7 @@ function tick(dt) {
   if (fingers.size) { wetT -= dt; for (const f of fingers.values()) if (f.b && wetT < 0 && Math.hypot(f.b.mx, f.b.my) > 4) { Snd.feel(f.b.fin, .35); wetT = .16; } }
   if (!G?.end) {
     const used = new Set(); for (const [a, b] of [...world.hits]) {
-      if (used.has(a) || used.has(b)) continue; if (a.bub || b.bub) { const u = a.bub ? a : b, o = u === a ? b : a; if (G && !o.bub && Math.hypot(o.mx || 0, o.my || 0) > 3) burst(u); continue; } if (a.age < .05 || b.age < .05 || !world.b.includes(a) || !world.b.includes(b)) continue; let t = -1; if (G && a.t === BANANA && b.t === BANANA) { used.add(a).add(b); for (const [k, f] of fingers) if (f.b === a || f.b === b) fingers.delete(k); split(a, b); continue; }
+      if (used.has(a) || used.has(b)) continue; if (a.bub || b.bub) { const u = a.bub ? a : b, o = u === a ? b : a; if (G && !o.bub && Math.hypot(o.mx || 0, o.my || 0) > 3) burst(u); continue; } if (a.age < .05 || b.age < .05 || !world.b.includes(a) || !world.b.includes(b)) continue; let t = -1; if (G && a.t === b.t && (a.t === BANANA || a.t === PIZZA)) { used.add(a).add(b); for (const [k, f] of fingers) if (f.b === a || f.b === b) fingers.delete(k); split(a, b); continue; }
       if (a.t === b.t && normal(a) && normal(b)) t = a.t; else if (a.t === WILD && normal(b)) t = b.t; else if (b.t === WILD && normal(a)) t = a.t; if (t < 0) continue; used.add(a).add(b); if (a.held || b.held) for (const [k, f] of fingers) if (f.b === a || f.b === b) fingers.delete(k);
       if (G) { G.hugged = world.b.some(o => o.pair && o.pair.includes(a) && o.pair.includes(b)); joined(a, b, t); if (G) { if (G.hugged) for (const o of [...world.b]) if (o.pair && o.pair.includes(a)) leave(o); G.hugged = 0; } } else { const c = world.join(a, b, t); if (!c.gone) c.fin = fit(c.id); splat(c.cx, c.cy, col(a), c.gone ? 3 : c.R, 8); } if (G?.end) break;
     }

@@ -8,8 +8,8 @@ const box = (x, y, z, a, b, c, n) => (Math.abs(x / a) ** n + Math.abs(y / b) ** 
 const lump = (a, b, c, n, ...L) => (x, y, z) => { let r = n === 2 ? ell(x, y, z, a, b, c) : box(x, y, z, a, b, c, n); for (const l of L) r += l[3] * bump(x, y, z, l[0], l[1], l[2], l[4]); return r; };
 const two = (x, y, z, h, w) => [[x, y, z, h, w], [-x, y, z, h, w]];
 
-// id 0-10 toy shop, 11 pebble, 12 rainbow, 13 popper, 14 sticky, 15 Lilibert, 16 banana, 20-63 the other sets (sets.js), 70-93 your own, 94 the one being made
-const STONE = 11, WILD = 12, POP = 13, STICKY = 14, LILI = 15, BANANA = 16, OWN = 70, DRAFT = 94, MAKES = 24;
+// id 0-10 toy shop, 11 pebble, 12 rainbow, 13 popper, 14 sticky, 15 Lilibert, 16 banana, 17 pizza, 20-63 the other sets (sets.js), 70-93 your own, 94 the one being made
+const STONE = 11, WILD = 12, POP = 13, STICKY = 14, LILI = 15, BANANA = 16, PIZZA = 17, OWN = 70, DRAFT = 94, MAKES = 24;
 const RAD = [.46, .62, .82, 1.02, 1.24, 1.5, 1.76, 2.02, 2.3, 2.62, 2.78], NPT = [14, 16, 22, 22, 24, 30, 36, 34, 40, 40, 40];
 let SET = 0; const kind = t => t > 10 || !SET ? t : 9 + SET * 11 + t; // which toy a step of the chain is, in the chosen set
 // r: size in the jar (the jar is 10 wide). n: points around the edge. face: height and size.
@@ -53,6 +53,11 @@ const TOYS = [ // ids 0 to 10: the toy shop set
   { name: 'Banana', r: 1.02, n: 40, col: '#ffdc3c', alt: '#fff3b0', face: [-.2, .86],
     shape: (x, y, z) => ell(x, y, z, 1.12, .66, .62) + .52 * bump(x, y, z, 1, .62, 0, .035) + .46 * bump(x, y, z, -1, .62, 0, .035) - .12 * bump(x, y, z, 0, 1, 0, .1),
     paint: (g, p) => { p.soft(0, -.9, .8, '#f5b81fcc'); g.strokeStyle = '#eeb52a'; g.lineWidth = .045; g.beginPath(); g.moveTo(-1.16, .62); g.quadraticCurveTo(0, -.12, 1.16, .62); g.stroke(); p.blob(1.32, .86, .24, .2, '#7a5226'); p.blob(-1.26, .82, .15, .13, '#7a5226'); for (const [x, y] of [[-.62, -.34], [.7, -.22], [.5, -.46]]) p.blob(x, y, .045, .03, '#b98323'); } },
+  // Pizza: a fat slice, point down, with a puffy crust. Two of them make a pizza party.
+  { name: 'Pizza', r: 1.06, n: 44, col: '#ffcb45', alt: '#e2572f', face: [.04, .86],
+    shape: (x, y, z) => { const q = v => Math.max(0, v) ** 5, r = Math.pow(q((x * .9 - y * .436) / .66) + q((-x * .9 - y * .436) / .66) + q(y / .86) + q(Math.abs(z) / .56), -.2); return Math.min(1.4, r) + .1 * Math.exp(-(((y * r - .78) / .2) ** 2)); },
+    paint: (g, p) => { p.soft(0, -1.2, .8, '#f5a020bb'); for (const [x, y, r] of [[-.62, .4, .2], [.64, .36, .19], [.05, -.66, .2], [.02, .5, .13]]) { p.blob(x, y, r, r, '#b8321f'); p.blob(x, y + .012, r * .86, r * .86, '#e2573a'); p.blob(x - r * .3, y + r * .3, r * .22, r * .16, '#f58a68'); }
+      p.leaf(.3, -.42, .5, .2); p.leaf(-.3, -.36, 2.5, .2); g.fillStyle = '#c9772c'; g.beginPath(); g.moveTo(-1.6, 1.6); g.lineTo(-1.6, .66); for (let i = 0; i <= 8; i++) g.quadraticCurveTo(-1.5 + i * .36, .58 + (i % 2) * .05, -1.3 + i * .36, .68); g.lineTo(1.6, 1.6); g.fill(); g.fillStyle = '#e59a48'; g.fillRect(-1.6, .74, 3.2, 1); p.soft(-.5, 1, .4, '#f7c27acc'); p.soft(.5, .98, .4, '#b8641fbb'); } },
 ];
 const HAIR = ['#7a4326', '#3a2320', '#c98a3c', '#f2cf6b', '#d9582e', '#ff8fc0'], SKIN = ['#ffd3b5', '#f6b98f', '#dc9465', '#b06c43', '#804a2d', '#5b3320'], DRESS = ['#ff5f9e', '#9b6bff', '#38b6ff', '#ffc62e', '#41c98a', '#ff6d4d'];
 // back: seconds to rise again. wob: how fast wobbling stops. k: firmness. pull: how far it stretches.
