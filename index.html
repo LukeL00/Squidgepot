@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8"><title>Squidgepot</title>
+<meta name="description" content="Squidgepot is a squishy toy game. Drop soft, wobbly toys into a glass jar; two the same squidge together into a bigger one, from cherry up to whale. It has an endless jar, 30 orders, a daily jar, a collection of toy finishes from capsules, and a squeeze table where one big 3D toy can be pressed, pulled and pinched. Bright aqua and pink cartoon look. A merge puzzle, drop game and squeeze toy.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<link rel="stylesheet" href="style.css"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#7edcd3"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/apple-180.png"><meta name="apple-mobile-web-app-title" content="Squidgepot"></head>
+<body data-screen="home">
+<canvas id="bg"></canvas><canvas id="gl"></canvas><canvas id="fx"></canvas>
+<main id="ui">
+  <section id="home">
+    <h1 aria-label="Squidgepot"></h1>
+    <nav>
+      <button id="b-play" class="big">Play</button>
+      <button id="b-orders">Orders</button><button id="b-daily">Today’s jar</button>
+      <button id="b-table">Squeeze</button><button id="b-shelf">Collection</button>
+    </nav>
+  </section>
+  <header id="hud">
+    <button id="b-back" class="round" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
+    <div id="score"><b>0</b><span></span></div>
+    <div id="want"></div>
+    <div id="next"><span>Next</span><img alt=""></div>
+  </header>
+  <p id="hint" role="status"></p>
+  <footer id="tools">
+    <button id="b-shake"><svg viewBox="0 0 24 24"><path d="M8 4h8v3l1 2v9a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V9l1-2zM2 9v7M22 9v7"/></svg><span>Shake</span></button>
+    <div id="charge"><i></i><i></i><i></i></div>
+    <button id="b-squeeze"><svg viewBox="0 0 24 24"><path d="M12 3v5M9 6l3 3 3-3M12 21v-5M9 18l3-3 3 3M4 12h3M17 12h3"/></svg><span>Squeeze</span></button>
+  </footer>
+  <section id="table">
+    <header><button id="b-tback" class="round" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><div><h2></h2><p></p></div><div id="love"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="18"/><circle cx="22" cy="22" r="18" pathLength="100"/></svg><span></span></div></header>
+    <div id="tray"><div id="fins"></div><div id="toys"></div></div>
+  </section>
+  <div id="purse"><i></i><b>0</b></div>
+  <button id="b-install" hidden>Install</button>
+  <button id="b-set" class="round" aria-label="Settings"><svg viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/></svg></button>
+</main>
+<div id="sheet" hidden><div role="dialog" aria-modal="true" tabindex="-1"></div></div>
+<div id="toast" role="status"></div>
+<script src="toys.js"></script><script src="phys.js"></script><script src="gl.js"></script><script src="table.js"></script><script src="audio.js"></script><script src="scene.js"></script><script src="game.js"></script><script src="app.js"></script>
+</body></html>

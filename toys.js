@@ -1,0 +1,143 @@
+// The toys: their 3D shapes, colours, painted patterns and faces.
+// A shape is a radius for every direction (x right, y up, z towards you).
+const bump = (x, y, z, a, b, c, w) => { const l = Math.hypot(a, b, c); return Math.exp(((x * a + y * b + z * c) / l - 1) / w); };
+const ell = (x, y, z, a, b, c) => 1 / Math.hypot(x / a, y / b, z / c);
+const box = (x, y, z, a, b, c, n) => (Math.abs(x / a) ** n + Math.abs(y / b) ** n + Math.abs(z / c) ** n) ** (-1 / n);
+
+// r: size in the jar (the jar is 10 wide). n: points around the edge. face: height and size.
+const TOYS = [
+  { name: 'Cherry', r: .46, n: 14, col: '#ff3f55', alt: '#ffd0d6', face: [-.08, 1.05],
+    shape: (x, y, z) => 1 - .15 * bump(x, y, z, 0, 1, .15, .03) },
+  { name: 'Blueberry', r: .62, n: 16, col: '#5a6cff', alt: '#bfe3ff', face: [-.14, 1],
+    shape: (x, y, z) => { const c = (y * .9 + z * .43), t = Math.acos(Math.min(1, Math.max(-1, c))), f = Math.atan2(x, z * .9 - y * .43);
+      return .98 + .1 * Math.exp(-(((t - .42) / .13) ** 2)) * (.7 + .3 * Math.cos(5 * f)) - .07 * Math.exp(-((t / .24) ** 2)); } },
+  { name: 'Lemon', r: .82, n: 20, col: '#ffdf3a', alt: '#ff9f1c', face: [-.02, .95],
+    shape: (x, y, z) => ell(x, y, z, 1.1, .92, .92) + .17 * (bump(x, y, z, 1, 0, 0, .022) + bump(x, y, z, -1, 0, 0, .022)) },
+  { name: 'Mochi', r: 1.02, n: 20, col: '#ff9ccb', alt: '#fff2f8', face: [-.05, 1],
+    shape: (x, y, z) => box(x, y, z, 1.14, .84, 1.05, 2.7) },
+  { name: 'Tangerine', r: 1.24, n: 22, col: '#ff8a26', alt: '#ffe08a', face: [-.12, 1],
+    shape: (x, y, z) => ell(x, y, z, 1.06, .93, 1.06) - .12 * bump(x, y, z, 0, 1, .2, .02) + .012 * Math.cos(10 * Math.atan2(x, z)) * (1 - y * y) },
+  { name: 'Dumpling', r: 1.5, n: 30, col: '#fff0d8', alt: '#ffb48a', face: [-.25, .95],
+    shape: (x, y, z) => { const t = Math.acos(Math.min(1, Math.max(-1, y)));
+      return box(x, y, z, 1.12, .8, 1.05, 2.5) + .34 * bump(x, y, z, 0, 1, 0, .05) + .05 * Math.cos(9 * Math.atan2(x, z)) * Math.exp(-(((t - .6) / .28) ** 2)); } },
+  { name: 'Frog', r: 1.76, n: 36, col: '#74d84a', alt: '#e9ffb0', face: [-.1, 1.05], frog: 1,
+    shape: (x, y, z) => ell(x, y, z, 1.12, .84, .98) + .3 * (bump(x, y, z, .56, .8, .3, .035) + bump(x, y, z, -.56, .8, .3, .035)) },
+  { name: 'Toast', r: 2.02, n: 32, col: '#f6c77c', alt: '#a65a24', face: [-.1, 1],
+    shape: (x, y, z) => box(x, y, z, .98, .94, .56, 5) + .1 * (bump(x, y, z, .8, .62, 0, .05) + bump(x, y, z, -.8, .62, 0, .05)) },
+  { name: 'Cat', r: 2.3, n: 40, col: '#b7a3f7', alt: '#fff3ff', face: [-.12, 1], cat: 1,
+    shape: (x, y, z) => ell(x, y, z, 1.1, .9, .96) + .36 * (bump(x, y, z, .64, .78, .05, .028) + bump(x, y, z, -.64, .78, .05, .028)) },
+  { name: 'Octopus', r: 2.62, n: 40, col: '#ff6f56', alt: '#ffd3a8', face: [.02, 1],
+    shape: (x, y, z) => { let r = ell(x, y, z, .98, 1.02, .98) - .05 * Math.max(0, -y);
+      for (let i = 0; i < 8; i++) { const a = (i + .5) * Math.PI / 4; r += .2 * bump(x, y, z, Math.cos(a), -.72, Math.sin(a), .022); } return r; } },
+  { name: 'Whale', r: 3, n: 40, col: '#4cb8ff', alt: '#f1fbff', face: [-.02, 1.05],
+    shape: (x, y, z) => ell(x, y, z, 1.12, .9, 1) + .3 * bump(x, y, z, 1, .62, -.1, .016) + .24 * bump(x, y, z, .72, .85, -.1, .012) + .12 * (bump(x, y, z, .75, -.6, .6, .02) + bump(x, y, z, -.75, -.6, .6, .02)) },
+  // Not a squishy: hard, never joins, cracks when something squidges beside it.
+  { name: 'Pebble', r: .95, n: 18, col: '#8f97a3', alt: '#c9d0d9', face: [-.05, 1.05], stone: 1,
+    shape: (x, y, z) => ell(x, y, z, 1.08, .92, 1) + .03 * Math.sin(5 * x + 2) * Math.cos(4 * y) },
+];
+const STONE = 11;
+const FIN = [
+  { name: 'Classic', say: 'Soft dough that rises back slowly.', back: 1.1, wob: .75 },
+  { name: 'Glitter', say: 'Packed with sparkles.', back: .5, wob: .5 },
+  { name: 'Jelly', say: 'See-through, wobbly, full of beads.', back: .04, wob: .13 },
+  { name: 'Marble', say: 'Two colours swirled together.', back: .8, wob: .6 },
+  { name: 'Glow', say: 'Shines all by itself.', back: .3, wob: .3 },
+  { name: 'Pearl', say: 'Shimmers like a soap bubble.', back: .6, wob: .4 },
+  { name: 'Gold', say: 'The heavy, shiny one.', back: 1.8, wob: .9 },
+];
+
+// ---- ball-shaped mesh, split into ever smaller triangles
+const spheres = {};
+function sphere(sub) {
+  if (spheres[sub]) return spheres[sub];
+  const g = (1 + Math.sqrt(5)) / 2;
+  let v = [[-1, g, 0], [1, g, 0], [-1, -g, 0], [1, -g, 0], [0, -1, g], [0, 1, g], [0, -1, -g], [0, 1, -g], [g, 0, -1], [g, 0, 1], [-g, 0, -1], [-g, 0, 1]].map(p => { const l = Math.hypot(...p); return p.map(q => q / l); });
+  let f = [[0, 11, 5], [0, 5, 1], [0, 1, 7], [0, 7, 10], [0, 10, 11], [1, 5, 9], [5, 11, 4], [11, 10, 2], [10, 7, 6], [7, 1, 8], [3, 9, 4], [3, 4, 2], [3, 2, 6], [3, 6, 8], [3, 8, 9], [4, 9, 5], [2, 4, 11], [6, 2, 10], [8, 6, 7], [9, 8, 1]];
+  for (let s = 0; s < sub; s++) {
+    const m = new Map(), out = [];
+    const mid = (a, b) => { const k = a < b ? a * 1e5 + b : b * 1e5 + a; if (m.has(k)) return m.get(k); const p = v[a].map((q, i) => q + v[b][i]), l = Math.hypot(...p); v.push(p.map(q => q / l)); m.set(k, v.length - 1); return v.length - 1; };
+    for (const [a, b, c] of f) { const x = mid(a, b), y = mid(b, c), z = mid(c, a); out.push([a, x, z], [b, y, x], [c, z, y], [x, y, z]); }
+    f = out;
+  }
+  const nb = v.map(() => new Set());
+  for (const [a, b, c] of f) { nb[a].add(b).add(c); nb[b].add(a).add(c); nb[c].add(a).add(b); }
+  const start = new Uint32Array(v.length + 1), list = [];
+  nb.forEach((s, i) => { list.push(...s); start[i + 1] = list.length; });
+  return spheres[sub] = { v, idx: new Uint16Array(f.flat()), start, list: new Uint16Array(list) };
+}
+const meshes = {};
+function toyMesh(t, sub) {
+  const k = t + '_' + sub; if (meshes[k]) return meshes[k];
+  const s = sphere(sub), p = new Float32Array(s.v.length * 3);
+  s.v.forEach(([x, y, z], i) => { const r = TOYS[t].shape(x, y, z); p[i * 3] = x * r; p[i * 3 + 1] = y * r; p[i * 3 + 2] = z * r; });
+  return meshes[k] = { p, n: normals(p, s.idx, new Float32Array(p.length)), idx: s.idx, start: s.start, list: s.list };
+}
+function normals(p, idx, n) {
+  n.fill(0);
+  for (let i = 0; i < idx.length; i += 3) {
+    const a = idx[i] * 3, b = idx[i + 1] * 3, c = idx[i + 2] * 3;
+    const ux = p[b] - p[a], uy = p[b + 1] - p[a + 1], uz = p[b + 2] - p[a + 2], vx = p[c] - p[a], vy = p[c + 1] - p[a + 1], vz = p[c + 2] - p[a + 2];
+    const x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx;
+    n[a] += x; n[a + 1] += y; n[a + 2] += z; n[b] += x; n[b + 1] += y; n[b + 2] += z; n[c] += x; n[c + 1] += y; n[c + 2] += z;
+  }
+  for (let i = 0; i < n.length; i += 3) { const l = Math.hypot(n[i], n[i + 1], n[i + 2]) || 1; n[i] /= l; n[i + 1] /= l; n[i + 2] /= l; }
+  return n;
+}
+// The outline seen from the front: n points, plus the scale that gives it the area of a unit circle.
+for (let t = 0; t < TOYS.length; t++) {
+  const T = TOYS[t], p = toyMesh(t, 4).p, B = 180, far = new Float32Array(B);
+  for (let i = 0; i < p.length; i += 3) { const a = Math.atan2(p[i + 1], p[i]), k = Math.round((a / (2 * Math.PI) + 1) * B) % B; far[k] = Math.max(far[k], Math.hypot(p[i], p[i + 1])); }
+  for (let k = 0; k < B; k++) if (!far[k]) far[k] = far[(k + B - 1) % B];
+  T.ring = []; let area = 0;
+  for (let i = 0; i < T.n; i++) { const a = i / T.n, k = Math.round(a * B) % B, r = Math.max(far[k], (far[(k + 1) % B] + far[(k + B - 1) % B]) / 2); T.ring.push([Math.cos(a * 2 * Math.PI) * r, Math.sin(a * 2 * Math.PI) * r]); }
+  T.ring.forEach(([x, y], i) => { const [u, v] = T.ring[(i + 1) % T.n]; area += (x * v - y * u) / 2; });
+  let cx = 0, cy = 0; for (const [x, y] of T.ring) { cx += x / T.n; cy += y / T.n; }
+  T.cx = cx; T.cy = cy; T.k = Math.sqrt(Math.PI / area);
+}
+
+// ---- paint. Both pictures cover -1.5 to 1.5 of the toy, seen from the front.
+const cnv = (w, h = w) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+function paintPattern(t, S) {
+  const c = cnv(S), g = c.getContext('2d'), T = TOYS[t]; g.fillStyle = T.col; g.fillRect(0, 0, S, S);
+  g.translate(S / 2, S / 2); g.scale(S / 3, -S / 3); g.lineCap = g.lineJoin = 'round';
+  const blob = (x, y, a, b, f, r = 0) => { g.fillStyle = f; g.beginPath(); g.ellipse(x, y, a, b, r, 0, 7); g.fill(); };
+  const soft = (x, y, r, f) => { const q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, f); q.addColorStop(1, f.slice(0, 7) + '00'); g.fillStyle = q; g.fillRect(-2, -2, 4, 4); };
+  const leaf = (x, y, a, l) => { g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = '#3f9d3c'; g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(l * .5, l * .42, l, 0); g.quadraticCurveTo(l * .5, -l * .42, 0, 0); g.fill(); g.strokeStyle = '#8fd66a'; g.lineWidth = .025; g.beginPath(); g.moveTo(.04, 0); g.lineTo(l * .8, 0); g.stroke(); g.restore(); };
+  if (t === 0) { soft(0, -.9, 1, '#c4133c99'); leaf(0, .78, .5, .62); blob(0, .8, .09, .06, '#7a4a22'); }
+  if (t === 1) { soft(0, -1, 1.1, '#3a3fd0aa'); blob(0, .78, .36, .16, '#3b45c4'); blob(0, .78, .2, .08, '#2c3399'); }
+  if (t === 2) { soft(-1.1, 0, .5, '#ffb01fcc'); soft(1.1, 0, .5, '#ffb01fcc'); leaf(.55, .62, .6, .42); }
+  if (t === 3) { soft(0, -1, 1.1, '#ff6faecc'); g.globalAlpha = .55; for (let i = 0; i < 60; i++) blob(Math.sin(i * 12.9) * .9, .3 + Math.abs(Math.sin(i * 7.3)) * .5, .02 + .02 * Math.abs(Math.sin(i)), .02, '#fff'); g.globalAlpha = 1; }
+  if (t === 4) { soft(0, -1, 1.1, '#f2630fcc'); g.fillStyle = '#ffb35c'; for (let i = 0; i < 90; i++) { const a = i * 2.4, r = Math.sqrt(i / 90) * 1.05; blob(Math.cos(a) * r, Math.sin(a) * r, .016, .016, '#ffac50'); } leaf(.02, .74, .35, .6); leaf(-.02, .74, 2.75, .45); blob(0, .75, .07, .05, '#5c7d2a'); }
+  if (t === 5) { soft(0, -1, 1.2, '#f5c99acc'); g.strokeStyle = '#e7bd8b'; g.lineWidth = .035; for (let i = -4; i <= 4; i++) { g.beginPath(); g.moveTo(i * .035, 1.02); g.quadraticCurveTo(i * .1, .72, i * .2, .42 - Math.abs(i) * .015); g.stroke(); } blob(0, 1.05, .1, .06, '#f2cb9a'); }
+  if (t === 6) { soft(0, -.95, 1, '#d9f58acc'); blob(-.72, .25, .09, .07, '#58bb35'); blob(.8, .1, .07, .06, '#58bb35'); blob(.2, .62, .08, .05, '#58bb35'); }
+  if (t === 7) { g.strokeStyle = '#b8692c'; g.lineWidth = .3; const p = T.ring; g.beginPath(); p.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.stroke(); g.strokeStyle = '#8c4a1b'; g.lineWidth = .12; g.stroke(); blob(-.42, .48, .05, .03, '#e2a457'); blob(.35, .6, .04, .03, '#e2a457'); blob(.62, -.5, .05, .04, '#e2a457'); blob(-.6, -.42, .04, .05, '#e2a457'); }
+  if (t === 8) { blob(0, -.62, .52, .5, '#efe6ff'); for (const s of [-1, 1]) { g.fillStyle = '#ff9fc4'; g.beginPath(); g.moveTo(s * .62, 1.0); g.lineTo(s * .5, .68); g.lineTo(s * .8, .66); g.fill(); } g.strokeStyle = '#8b72dc'; g.lineWidth = .075; for (const i of [-1, 0, 1]) { g.beginPath(); g.moveTo(i * .16, .84); g.lineTo(i * .13, .58); g.stroke(); } for (const s of [-1, 1]) for (const y of [-.05, -.24]) { g.beginPath(); g.moveTo(s * 1.1, y); g.lineTo(s * .86, y * .9); g.stroke(); } }
+  if (t === 9) { soft(0, 1, .9, '#ff9a6ecc'); for (let i = 0; i < 9; i++) blob(-.95 + i * .238, -.72 - .12 * (i % 2), .07, .06, '#ffc9a0'); blob(-.4, .72, .12, .08, '#ff9378', .5); blob(-.12, .84, .06, .04, '#ff9378', .3); blob(.5, .66, .08, .06, '#ff9378', -.5); }
+  if (t === 10) { g.fillStyle = '#eefaff'; g.beginPath(); g.moveTo(-1.5, -.42); g.quadraticCurveTo(0, -.24, 1.5, -.42); g.lineTo(1.5, -1.5); g.lineTo(-1.5, -1.5); g.fill(); g.strokeStyle = '#a9d9f2'; g.lineWidth = .03; for (let i = -4; i <= 4; i++) { g.beginPath(); g.moveTo(i * .2, -.42); g.quadraticCurveTo(i * .19, -.65, i * .13, -.9); g.stroke(); } soft(0, 1, .8, '#2f8fe6cc'); blob(0, .8, .1, .03, '#1f6db8'); }
+  if (t === 11) { for (let i = 0; i < 70; i++) blob(Math.sin(i * 5.1) * 1.05, Math.cos(i * 3.7) * 1.05, .03 + .03 * Math.abs(Math.sin(i)), .025, i % 2 ? '#7d8592' : '#a5adb8'); }
+  return c;
+}
+// mood 0 awake, 1 squeezed, 2 delighted
+function paintFace(t, mood, S) {
+  const c = cnv(S), g = c.getContext('2d'), T = TOYS[t]; g.translate(S / 2, S / 2); g.scale(S / 3, -S / 3); g.lineCap = g.lineJoin = 'round';
+  const [fy, k] = T.face, ink = '#3a1c33', ex = .34 * k; g.translate(0, fy); g.strokeStyle = g.fillStyle = ink; g.lineWidth = .06;
+  const el = (x, y, a, b, f) => { g.fillStyle = f; g.beginPath(); g.ellipse(x, y, a, b, 0, 0, 7); g.fill(); };
+  const line = (...p) => { g.beginPath(); g.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) g.lineTo(p[i], p[i + 1]); g.stroke(); };
+  for (const s of [-1, 1]) {
+    let x = s * ex, y = .08;
+    if (T.frog) { x = s * .6; y = .86; el(x, y, .21, .21, '#f8ffe8'); g.fillStyle = ink; }
+    if (mood === 0) { el(x, y, .1, .135, ink); el(x - .03, y + .05, .042, .048, '#fff'); el(x + .035, y - .055, .02, .022, '#fff'); }
+    if (mood === 1) line(x + s * .1, y + .1, x - s * .07, y, x + s * .1, y - .1);
+    if (mood === 2) { g.beginPath(); g.arc(x, y - .05, .11, .2, Math.PI - .2); g.stroke(); }
+    el(s * (T.frog ? .55 : ex + .2), T.frog ? .02 : -.12, .12, .075, T.stone ? '#6d758288' : '#ff4f7d66');
+  }
+  g.strokeStyle = ink; g.lineWidth = .05;
+  const y = T.frog ? .0 : -.08;
+  if (T.cat) { g.fillStyle = '#ff6d9a'; g.beginPath(); g.moveTo(-.05, y + .05); g.lineTo(.05, y + .05); g.lineTo(0, y - .01); g.fill(); }
+  if (T.stone) line(-.1, y - .08, .1, y - .08);
+  else if (mood === 1) { g.beginPath(); g.moveTo(-.14, y - .06); g.quadraticCurveTo(-.07, y + .03, 0, y - .06); g.quadraticCurveTo(.07, y - .15, .14, y - .06); g.stroke(); }
+  else if (mood === 2) { g.fillStyle = '#8c1f45'; g.beginPath(); g.moveTo(-.14, y - .02); g.quadraticCurveTo(0, y - .34, .14, y - .02); g.closePath(); g.fill(); g.fillStyle = '#ff7d9d'; g.beginPath(); g.ellipse(0, y - .14, .065, .035, 0, 0, 7); g.fill(); }
+  else if (T.cat) { g.beginPath(); g.arc(-.07, y - .03, .07, Math.PI, 0); g.stroke(); g.beginPath(); g.arc(.07, y - .03, .07, Math.PI, 0); g.stroke(); }
+  else { const w = T.frog ? .26 : .09; g.beginPath(); g.moveTo(-w, y - .02); g.quadraticCurveTo(0, y - .04 - w * .9, w, y - .02); g.stroke(); }
+  return c;
+}
