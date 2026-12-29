@@ -16,6 +16,8 @@ const Snd = {
   },
   fizz(n = 0) { if (!this.on) return; this.wet(3000 + n * 900, 5200, .1, .12); this.tone(300 + n * 140, 420 + n * 160, .1, .1, 'triangle'); },
   boom() { if (!this.on) return; this.tone(210, 44, .4, .5); this.wet(1800, 200, .35, .5); [0, 7, 12].forEach((n, i) => this.tone(523 * 2 ** (n / 12), 530 * 2 ** (n / 12), .2, .1, 'triangle', .05 + i * .05)); },
+  fresh() { if (this.on) [0, 5, 9, 12].forEach((n, i) => { const f = 587 * 2 ** (n / 12); this.tone(f, f, .3, .1, 'triangle', .16 + i * .09); }); },
+  warn(k) { if (this.on) this.tone(330 + k * 220, 300 + k * 220, .08, .07 + k * .05, 'triangle'); },
   hello() { if (this.on) [0, 4, 7, 9, 12].forEach((n, i) => { const f = 523 * 2 ** (n / 12); this.tone(f, f * 1.01, .24, .12, 'triangle', i * .1); this.tone(f * 2, f * 2, .12, .04, 'sine', i * .1); }); },
   sleep(q) { const c = this.c; if (!c) return; if (q) c.suspend?.().catch(() => { }); else c.resume?.().catch(() => { }); },
   rise() { if (!this.on) return; this.wet(260, 900, .34, .16); this.tone(110, 210, .22, .14); },

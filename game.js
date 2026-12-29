@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = '1.5'; // shown on the home screen and in Settings: raise it with every release
+const VERSION = '1.6'; // shown on the home screen and in Settings: raise it with every release
 const $ = s => document.querySelector(s), cl = (v, a, b) => v < a ? a : v > b ? b : v, still = matchMedia('(prefers-reduced-motion:reduce)').matches, num = n => n.toLocaleString('en-GB'), esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const KEY = 'squidgepot', CAPSULE = 60, FULL = 60, SITE = !!window.SQ_SITE;
 let save = { v: 2, best: 0, coins: 60, own: {}, wear: {}, met: { 0: 4 }, sp: {}, stars: {}, daily: { day: '', best: 0, days: 0 }, loved: {}, n: { joins: 0, whales: 0, squeezes: 0, combo: 0, caps: 0, cracks: 0, pops: 0 }, got: {}, sound: true, music: true, buzz: true, tilt: true, run: null, seen: {},
@@ -34,10 +34,10 @@ function layout() {
   if (screen_ === 'table') { paintTable(cb, V); table.view(w, h, V.top, V.bot); } else if (screen_ === 'den') { Den.place(); paintDen(cb, V, save.den, Den); } else paintRoom(cb, V, world, SET);
 }
 addEventListener('resize', () => layout());
-function go(s) { screen_ = document.body.dataset.screen = s; bits.length = words.length = 0; layout(); }
+function go(s) { screen_ = document.body.dataset.screen = s; bits.length = words.length = rings.length = 0; layout(); }
 
 // ---- a round
-let G = null; const bits = [], words = [];
+let G = null; const bits = [], words = [], rings = [];
 // Each day has its own twist. The day's number picks it.
 const TWISTS = [['Moon day', 'Everything floats like on the moon!', { moon: 1 }], ['Fishbowl day', 'The jar is a big round fishbowl!', { shape: 'bowl' }], ['Rainbow day', 'Lots of rainbow toys. They join with anything!', { wild: 7 }], ['Popper party', 'Poppers everywhere. Bang!', { pop: 25 }], ['Ice day', 'Some toys are frozen. Squidge a pair beside them!', { i: 5 }], ['Hourglass day', 'The jar is thin in the middle!', { shape: 'waist' }], ['Bubble day', 'Toys are stuck in bubbles. Pop them!', { b: 5 }], ['Peg day', 'Toys bounce off the pegs!', { p: 2 }], ['Slime day', 'Sticky toys are about. Yuck!', { goo: 4 }], ['My favourite day', 'I will visit your jar lots today!', { lili: 14 }]];
 const dayNo = () => { const d = new Date(); return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5); }, twist = () => TWISTS[dayNo() % TWISTS.length];
@@ -45,7 +45,7 @@ const make = (t, x, y) => { const id = t === WILD && save.mine >= 0 && save.make
 function begin(mode, o = {}) {
   const run = mode === 'endless' && !o.fresh && o.seed == null ? save.run : null, tw = mode === 'daily' ? twist()[2] : {}, q = mode === 'order' ? ORDERS[o.i] : {};
   const seed = run?.seed ?? o.seed ?? (mode === 'daily' ? +today() * 7 : mode === 'order' ? 991 + o.i * 77 : Math.random() * 16777216 | 0);
-  G = { mode, o, tw, q, seed, score: 0, combo: 0, comboT: 0, charge: FULL, squeeze: 0, cool: 0, drops: 0, picks: 0, lastPop: 0, left: Infinity, aim: 0, end: 0, won: false, fly: [], hugged: 0, made: Array(12).fill(0), r: rng(seed), whale: 0, over: 0, top: 0, joins: 0, t: 0, kick: 0, beat: o.beat || 0 };
+  G = { mode, o, tw, q, seed, score: 0, combo: 0, comboT: 0, charge: FULL, squeeze: 0, cool: 0, drops: 0, picks: 0, lastPop: 0, left: Infinity, aim: 0, end: 0, won: false, fly: [], hugged: 0, made: Array(12).fill(0), r: rng(seed), whale: 0, over: 0, top: 0, chain: 0, stop: 0, warn: 0, joins: 0, t: 0, kick: 0, beat: o.beat || 0 };
   world = new World(q.W || 10, tw.shape || q.shape || (run ? run.jar || 'jar' : o.jar || (mode === 'endless' && save.jars[save.jar] ? save.jar : 'jar')), PEGS[q.p ?? tw.p] || []); if (tw.moon) world.g = 11;
   if (mode === 'order') G.left = q.drops; if (mode === 'daily') G.left = 70; if (mode === 'duel') G.left = Infinity;
   junk({ s: q.s, i: q.i || tw.i, b: q.b || tw.b, g: q.g });
@@ -75,14 +75,14 @@ let imgs = {}; const pic = (el, id, m) => { const s = icon(id, undefined, m); if
 function hud() {
   tease();
   const od = G.mode === 'order', best = G.beat || save.best, gap = best - G.score; document.body.dataset.mode = G.mode; $('#score b').textContent = num(od ? G.left : G.score);
-  $('#score span').textContent = od ? (G.left === 1 ? 'toy left' : 'toys left') : G.mode === 'daily' ? G.left + (G.left === 1 ? ' toy left' : ' toys left') : G.mode === 'duel' ? Duel.clock() : gap > 0 ? (gap < best * .3 ? `${num(gap)} to beat ${G.beat ? 'your friend' : 'your best'}!` : (G.beat ? 'Friend ' : 'Best ') + num(best)) : G.beat ? 'You beat your friend!' : G.score ? 'New best!' : 'Good luck!';
+  $('#score span').textContent = od ? (G.left === 1 ? 'toy left' : 'toys left') : G.mode === 'daily' ? twist()[0] + '\n' + G.left + (G.left === 1 ? ' toy left' : ' toys left') : G.mode === 'duel' ? Duel.clock() : gap > 0 ? (gap < best * .3 ? `${num(gap)} to beat ${G.beat ? 'your friend' : 'your best'}!` : (G.beat ? 'Friend ' : 'Best ') + num(best)) : G.beat ? 'You beat your friend!' : G.score ? 'New best!' : 'Good luck!';
   pic($('#next img'), make(G.next, 0, 0).id); if (od) $('#want').innerHTML = G.q.want.map(([t, c]) => { const l = Math.max(0, c - G.made[t]), id = kind(t); return `<div class="${l ? '' : 'ok'}"><img alt="${TOYS[id].name}" src="${icon(id, undefined, l ? 0 : 2)}">${l ? '×' + l : 'Done'}</div>`; }).join(''); else $('#want').textContent = '';
   document.querySelectorAll('#charge i').forEach((e, i) => e.style.setProperty('--f', cl(G.charge / FULL - i, 0, 1))); const no = G.charge < FULL || G.squeeze > 0; $('#b-shake').disabled = no; $('#b-squeeze').disabled = no && !(G.squeeze > 0);
 }
 // One join away from something big: say so, once for each toy
 function tease() { if (G.end || G.mode === 'duel') return; const n = {}; let m = 0; for (const b of world.b) if (normal(b)) { n[b.t] = (n[b.t] || 0) + 1; m = Math.max(m, b.t); } if (m >= 6 && m < 10 && n[m] > 1 && !(G.told > m)) { G.told = m + 1; toast(`One more join to ${an(kind(m + 1))}!`); } }
 const an = id => (/^[aeiou]/i.test(TOYS[id].name) ? 'an ' : 'a ') + TOYS[id].name.toLowerCase();
-function meet(t) { if (t <= 10 && t > (save.met[SET] ?? -1)) { save.met[SET] = t; toast(`New sticker: ${TOYS[kind(t)].name}!`); } }
+function meet(t) { if (t <= 10 && t > (save.met[SET] ?? -1)) { save.met[SET] = t; toast(`New sticker: ${TOYS[kind(t)].name}!`); Snd.fresh(); } }
 const say = (x, y, t, s = .8, c) => words.push({ x, y, t, s, a: 0, c }), gone = b => { const i = world.b.indexOf(b); if (i >= 0) world.b.splice(i, 1); }, col = b => TOYS[b.id].col;
 // What a squidge or a bang does to its neighbours
 function nearby(x, y, R) {
@@ -93,12 +93,13 @@ function nearby(x, y, R) {
 function burst(b) { b.bub = 0; b.age = 0; splat(b.cx, b.cy, '#e6fbff', b.R, 10); Snd.fizz(2); }
 function joined(a, b, t = a.t) {
   const n = t + 1, c = world.join(a, b, t), lili = G.hugged; G.combo = G.comboT > 0 ? G.combo + 1 : 1; G.comboT = 1.3; G.joins++;
-  const k = G.combo, pts = (Math.round((n + 1) * (n + 2) / 2 * (1 + (k - 1) * .5)) + (c.gone ? 1000 : 0)) * (lili ? 2 : 1); G.score += pts; G.made[n]++; G.top = Math.max(G.top, n); save.n.joins++; save.n.combo = Math.max(save.n.combo, k); if (n === 10) { save.n.whales++; G.whale++; }
+  const k = G.combo, pts = (Math.round((n + 1) * (n + 2) / 2 * (1 + (k - 1) * .5)) + (c.gone ? 1000 : 0)) * (lili ? 2 : 1); G.score += pts; G.made[n]++; G.top = Math.max(G.top, n); G.chain = Math.max(G.chain, k); save.n.joins++; save.n.combo = Math.max(save.n.combo, k); if (n === 10) { save.n.whales++; G.whale++; }
   if (c.gone) toast(`Two ${TOYS[kind(10)].name.toLowerCase()}s! 1,000 extra`); else { c.fin = fit(c.id); meet(n); }
   const was = G.charge / FULL | 0; G.charge = Math.min(FULL * 3, G.charge + n + 1); if ((G.charge / FULL | 0) > was && !save.seen.sq) hints();
   // the longer the chain, the higher the note, the bigger the splat and the more the whole jar wobbles
   Snd.join(n, k - 1); if (k > 2) Snd.fizz(k); buzz(n > 6 || k > 3 ? [20, 30, 40] : 10 + n * 3); splat(c.cx, c.cy, col(a), TOYS[kind(Math.min(n, 10))].r, 8 + n * 2 + k * 5, k); if (k > 1) { G.kick = Math.min(1, k * .16); for (const o of world.b) if (o !== c) o.push((Math.random() - .5) * k * .7, Math.random() * k * .5); }
   say(c.cx, c.cy + .4, '+' + pts, .7 + n * .07, lili ? '#ff9ccb' : 0); if (k > 1) say(c.cx, c.cy + 1.5, k > 6 ? `Wow! ${k} in a row!` : `${k} in a row!`, .8 + Math.min(.9, k * .13), ['#ffd23f', '#ffd23f', '#ff9f43', '#ff7ab8', '#9be2ff', '#b6ff8f'][Math.min(5, k - 2)]);
+  if (n > 6 && G.mode !== 'duel') G.stop = c.gone ? .09 : .045; if (n > 6 && !still) rings.push({ x: c.cx, y: c.cy, r: TOYS[kind(Math.min(n, 10))].r, a: 0, c: c.gone ? '#ffe14d' : '#fff' }); // a big join lands with a tiny pause and a ring
   nearby(c.cx, c.cy, TOYS[kind(Math.min(n, 10))].r + .5); hud(); goals(); quest('join', 1); quest('make' + n, 1); quest('chain', k, 1); quest('score', G.score, 1);
   if (G.mode === 'duel') Duel.joined(n, k); if (G.mode === 'order' && !G.end && G.q.want.every(([t, c]) => G.made[t] >= c)) finish(true);
 }
@@ -168,7 +169,7 @@ if (!window.DeviceMotionEvent?.requestPermission) Tilt.on(); // Android and comp
 let attract = 0, last = 0, acc = 0, T = 0;
 const normal = b => b.t <= 10 && !b.ice && !b.bub;
 function tick(dt) {
-  T += dt; const B = world.b; world.gx = G && screen_ === 'play' ? Tilt.x * 15 : 0;
+  T += dt; if (G?.stop > 0) { G.stop -= dt; return; } const B = world.b; world.gx = G && screen_ === 'play' ? Tilt.x * 15 : 0;
   if (screen_ === 'den') return Den.tick(dt);
   if (screen_ === 'home') { attract -= dt; if (attract <= 0 && B.length < 40) { attract = B.length < 14 ? .16 : 1.1; const l = !B.some(b => b.t === LILI) && B.length > 5; const b = make(l ? LILI : Math.random() * Math.min(7, (save.met[SET] ?? 4) + 1) | 0, (Math.random() - .5) * 6, 14.5); world.add(b); } if (B.length > 26 || B.some(b => b.t > 7 && b.t < 11)) { const b = B.reduce((m, o) => o.t < 11 && (m.t > 10 || o.t > m.t) ? o : m); splat(b.cx, b.cy, col(b), b.R, 20); gone(b); } }
   if (G) {
@@ -190,7 +191,7 @@ function tick(dt) {
   }
   if (!G) return; if (G.mode === 'duel') Duel.tick(dt);
   if (!G.end) {
-    let o = 0; for (const b of world.b) { if (b.age > 1.2 && b.y1 > world.H && !b.held && !b.bub && Math.hypot(b.mx, b.my) < 4) b.over += dt; else b.over = Math.max(0, b.over - dt * 2); o = Math.max(o, b.over); } G.over = o; if (o > 3) finish(false);
+    let o = 0; for (const b of world.b) { if (b.age > 1.2 && b.y1 > world.H && !b.held && !b.bub && Math.hypot(b.mx, b.my) < 4) b.over += dt; else b.over = Math.max(0, b.over - dt * 2); o = Math.max(o, b.over); } G.over = o; if (o > .3) { G.warn -= dt; if (G.warn <= 0) { G.warn = .62 - o * .15; Snd.warn(o / 3); } } else G.warn = 0; if (o > 3) finish(false);
     if (G.left <= 0) { G.rest = (G.rest || 0) + dt; if (G.comboT > 0 || world.b.some(b => b.fuse > 0)) G.rest = Math.min(G.rest, 1.5); if (G.rest > 3.2) finish(G.mode === 'daily'); }
   } else { G.end += dt; if (G.skip && G.end > .35 && !G.shown) { for (const b of world.b) if (G.mode !== 'order') G.score += b.t < 11 ? b.t + 1 : 1; if (G.mode !== 'order') world.b.length = 0; G.end = 9; hud(); } if (G.end > .7 && G.mode !== 'order' && G.mode !== 'duel' && world.b.length) { G.pp = (G.pp || 0) - dt; if (G.pp <= 0) { G.pp = Math.min(.08, 1.3 / world.b.length); const b = world.b.reduce((m, o) => o.cy > m.cy ? o : m); gone(b); splat(b.cx, b.cy, col(b), b.R, 9); Snd.join(Math.min(b.t, 10), world.b.length % 5); G.score += b.t < 11 ? b.t + 1 : 1; hud(); } } else if (!G.shown && G.end > (G.mode === 'order' ? 1.3 : 1)) { G.shown = 1; results(); } }
 }
@@ -208,6 +209,7 @@ function draw() {
   if (G && !G.end && G.left > 0 && !(G.squeeze > 0)) { const b = G.toy; fx.fillStyle = '#ffffff90'; for (let y = 13.6 - b.R; y > .5; y -= .62) { if (world.b.some(o => Math.hypot(o.cx - b.cx, o.cy - y) < o.R)) break; fx.beginPath(); fx.arc(b.cx, y, .07, 0, 7); fx.fill(); } }
   glassFront(fx, world, SET);
   if (G) { const o = G.over || 0, top = Math.max(0, ...world.b.filter(b => b.age > 1).map(b => b.y1)), H = world.half(world.H); if (top > 9.2) { fx.setLineDash([.4, .4]); fx.lineWidth = .1 + (o > 0 ? .06 : 0); fx.strokeStyle = o > 0 ? `rgba(255,63,128,${.7 + .3 * Math.sin(T * 14)})` : '#ffd23fb0'; fx.beginPath(); fx.moveTo(-H + .2, world.H); fx.lineTo(H - .2, world.H); fx.stroke(); fx.setLineDash([]); } if (G.squeeze > 0) { fx.strokeStyle = '#ffd23f'; fx.lineWidth = .28; fx.beginPath(); fx.moveTo(-5, 13.75); fx.lineTo(-5 + 10 * G.squeeze / 6, 13.75); fx.stroke(); } }
+  for (const q of rings) { const k = q.a / .45; fx.globalAlpha = 1 - k; fx.strokeStyle = q.c; fx.lineWidth = .5 * (1 - k) + .05; fx.beginPath(); fx.arc(q.x, q.y, q.r * (1 + 1.1 * Math.sqrt(k)), 0, 7); fx.stroke(); } fx.globalAlpha = 1;
   for (const b of bits) { fx.globalAlpha = cl(1 - b.a / .7, 0, 1); fx.fillStyle = b.c; fx.beginPath(); fx.arc(b.x, b.y, b.r, 0, 7); fx.fill(); } fx.globalAlpha = 1; fx.scale(1, -1); fx.textAlign = 'center'; fx.lineJoin = 'round';
   for (const q of words) { const k = Math.min(1, q.a * 7); fx.globalAlpha = cl((1.1 - q.a) * 3, 0, 1); fx.font = `900 ${q.s * (.6 + .4 * k)}px Grandstander,sans-serif`; fx.lineWidth = .22; fx.strokeStyle = '#47143a'; const m = fx.measureText(q.t).width / 2, x = cl(q.x, -5 + m, 5 - m), y = -q.y - q.a * 1.2; fx.strokeText(q.t, x, y); fx.fillStyle = q.c || '#fff'; fx.fillText(q.t, x, y); } fx.globalAlpha = 1; fx.restore();
 }
@@ -217,5 +219,5 @@ function frame(now) {
   if (P && !open && ++seen > 60) { slow += ((dt > .038 ? 1 : 0) - slow) * .02; if (slow > .6 && res > 1) { res = Math.max(1, res - .5); slow = 0; seen = 0; cg.width = Math.round(V.w * res); cg.height = Math.round(V.h * res); } }
   if (screen_ === 'table') { table.step(dt); feelT -= dt; if (table.mood === 1 && table.speed > .22 && feelT < 0) { feelT = .13; Snd.feel(table.fin, cl(table.speed, 0, 1)); } } else if (!(open && G && !G.end) || (G?.mode === 'duel' && Duel.st === 'net')) { acc = Math.min(acc + dt, .05); while (acc >= 1 / 60) { tick(1 / 60); acc -= 1 / 60; } }
   for (let i = bits.length; i--;) { const b = bits[i]; b.a += dt; b.vy -= 22 * dt; b.x += b.vx * dt; b.y += b.vy * dt; if (b.a > .7) bits.splice(i, 1); } for (let i = words.length; i--;) if ((words[i].a += dt) > 1.1) words.splice(i, 1);
-  Rest.t += dt; draw();
+  for (let i = rings.length; i--;) if ((rings[i].a += dt) > .44) rings.splice(i, 1); Rest.t += dt; draw();
 }
