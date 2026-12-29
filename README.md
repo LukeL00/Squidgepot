@@ -9,13 +9,14 @@ A squishy toy game. Drop soft toys into the jar; two the same squidge into a big
 | toys.js | shapes, colours and faces of the toys |
 | sets.js | the sea, space, food and season toys, the maker and the secret squishies |
 | phys.js | soft bodies in the jar |
-| gl.js | drawing and the ten fillings |
+| gl.js | drawing and the fourteen fillings |
 | table.js | the big toy on the squeeze table |
 | scene.js | the room, jar and table |
 | audio.js | all sounds and music, made in code |
 | orders.js | the 100 orders |
 | game.js | rules, the jar, touch and saving |
 | screens.js | results, sticker book, maker, room, settings |
+| studio.js | tools of the squeeze table, two toys at once, drawing on your own squishy |
 | duel.js, direct.js | racing the computer or a friend |
 | app.js, sw.js | installing and offline play |
 
