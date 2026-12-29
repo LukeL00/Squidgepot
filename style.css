@@ -84,4 +84,5 @@ input{font:700 20px Grandstander,"Trebuchet MS",sans-serif;color:var(--ink);back
 @media(prefers-reduced-motion:reduce){.jarin canvas{animation:none}}
 #sheet:not([hidden])~#toast{top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 18px)}body:has(#toast.on) #hint{visibility:hidden}
 [data-screen=play] #sheet[hidden]~#toast{top:calc(env(safe-area-inset-top,0px) + 148px)}
+#ver{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 2px);text-align:center;color:#fff;font-size:13px;font-weight:700;line-height:1;text-shadow:0 1px 3px #0008}@media(min-aspect-ratio:1/1){#ver{left:16px;right:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 8px)}}
 #b-install{position:absolute;display:none;left:0;right:0;margin:auto;width:112px;min-height:44px;height:46px;top:calc(env(safe-area-inset-top,0px) + 13px);background:var(--sun);box-shadow:0 5px 0 #d99a1a}[data-screen=home] #b-install:not([hidden]){display:block}@media(min-aspect-ratio:1/1){#b-install{left:auto;right:204px}}
