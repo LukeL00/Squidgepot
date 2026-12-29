@@ -8,8 +8,8 @@ const box = (x, y, z, a, b, c, n) => (Math.abs(x / a) ** n + Math.abs(y / b) ** 
 const lump = (a, b, c, n, ...L) => (x, y, z) => { let r = n === 2 ? ell(x, y, z, a, b, c) : box(x, y, z, a, b, c, n); for (const l of L) r += l[3] * bump(x, y, z, l[0], l[1], l[2], l[4]); return r; };
 const two = (x, y, z, h, w) => [[x, y, z, h, w], [-x, y, z, h, w]];
 
-// id 0-10 toy shop, 11 pebble, 12 rainbow, 13 popper, 14 sticky, 15 Lilibert, 20-63 the other sets (sets.js), 70-75 your own, 76 the one being made
-const STONE = 11, WILD = 12, POP = 13, STICKY = 14, LILI = 15, OWN = 70, DRAFT = 76;
+// id 0-10 toy shop, 11 pebble, 12 rainbow, 13 popper, 14 sticky, 15 Lilibert, 16 banana, 20-63 the other sets (sets.js), 70-75 your own, 76 the one being made
+const STONE = 11, WILD = 12, POP = 13, STICKY = 14, LILI = 15, BANANA = 16, OWN = 70, DRAFT = 76;
 const RAD = [.46, .62, .82, 1.02, 1.24, 1.5, 1.76, 2.02, 2.3, 2.62, 2.78], NPT = [14, 16, 22, 22, 24, 30, 36, 34, 40, 40, 40];
 let SET = 0; const kind = t => t > 10 || !SET ? t : 9 + SET * 11 + t; // which toy a step of the chain is, in the chosen set
 // r: size in the jar (the jar is 10 wide). n: points around the edge. face: height and size.
@@ -49,6 +49,10 @@ const TOYS = [ // ids 0 to 10: the toy shop set
   { name: 'Lilibert', r: 1.3, n: 44, col: '#ffd3b5', alt: '#ffd23f', face: [-.05, .84], girl: 1, hair: '#7a4326', skin: '#ffd3b5', dress: '#ff5f9e',
     shape: (x, y, z) => { const up = 1 / Math.hypot(x / .94, y / 1.0, z / .92), dn = 1 / Math.hypot(x / .98, y / 1.24, z / .9), k = 1 / (1 + Math.exp(-(y + .5) * 10)), f = Math.exp(-(((y + .56) / .13) ** 2));
       return up * k + dn * (1 - k) - .1 * f + .42 * (bump(x, y, z, .96, .02, -.12, .036) + bump(x, y, z, -.96, .02, -.12, .036)); } },
+  // Banana: a smile shape with turned-up ends. Two of them split.
+  { name: 'Banana', r: 1.02, n: 40, col: '#ffdc3c', alt: '#fff3b0', face: [-.2, .86],
+    shape: (x, y, z) => ell(x, y, z, 1.12, .66, .62) + .52 * bump(x, y, z, 1, .62, 0, .035) + .46 * bump(x, y, z, -1, .62, 0, .035) - .12 * bump(x, y, z, 0, 1, 0, .1),
+    paint: (g, p) => { p.soft(0, -.9, .8, '#f5b81fcc'); g.strokeStyle = '#eeb52a'; g.lineWidth = .045; g.beginPath(); g.moveTo(-1.16, .62); g.quadraticCurveTo(0, -.12, 1.16, .62); g.stroke(); p.blob(1.32, .86, .24, .2, '#7a5226'); p.blob(-1.26, .82, .15, .13, '#7a5226'); for (const [x, y] of [[-.62, -.34], [.7, -.22], [.5, -.46]]) p.blob(x, y, .045, .03, '#b98323'); } },
 ];
 const HAIR = ['#7a4326', '#3a2320', '#c98a3c', '#f2cf6b', '#d9582e', '#ff8fc0'], SKIN = ['#ffd3b5', '#f6b98f', '#dc9465', '#b06c43', '#804a2d', '#5b3320'], DRESS = ['#ff5f9e', '#9b6bff', '#38b6ff', '#ffc62e', '#41c98a', '#ff6d4d'];
 // back: seconds to rise again. wob: how fast wobbling stops. k: firmness. pull: how far it stretches.
