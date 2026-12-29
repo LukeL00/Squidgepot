@@ -1,8 +1,8 @@
 'use strict';
-const VERSION = '1.7'; // shown on the home screen and in Settings: raise it with every release
+const VERSION = '1.8'; // shown on the home screen and in Settings: raise it with every release
 const $ = s => document.querySelector(s), cl = (v, a, b) => v < a ? a : v > b ? b : v, still = matchMedia('(prefers-reduced-motion:reduce)').matches, num = n => n.toLocaleString('en-GB'), esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const KEY = 'squidgepot', CAPSULE = 60, FULL = 60, SITE = !!window.SQ_SITE;
-let save = { v: 2, best: 0, coins: 60, own: {}, wear: {}, met: { 0: 4 }, sp: {}, stars: {}, daily: { day: '', best: 0, days: 0 }, loved: {}, n: { joins: 0, whales: 0, squeezes: 0, combo: 0, caps: 0, cracks: 0, pops: 0 }, got: {}, sound: true, music: true, buzz: true, tilt: true, run: null, seen: {},
+let save = { v: 2, best: 0, coins: 60, own: {}, wear: {}, met: { 0: 4 }, sp: {}, stars: {}, daily: { day: '', best: 0, days: 0 }, loved: {}, n: { joins: 0, whales: 0, squeezes: 0, combo: 0, caps: 0, cracks: 0, pops: 0 }, got: {}, sound: true, music: true, buzz: true, run: null, seen: {},
   set: 0, sets: { 0: 1 }, lili: [0, 0, 0], makes: [], mine: -1, den: { paper: 0, wood: 0, deco: [0], slots: [] }, denOwn: {}, hat: -1, hats: {}, jar: 'jar', jars: { jar: 1 }, quests: [], qn: 0, secret: {}, pages: {} };
 try { // an older save is carried over: nothing already earned is lost
   const s = JSON.parse(localStorage.getItem(KEY) || '{}'); if (typeof s.met === 'number') s.met = { 0: s.met }; if (Array.isArray(s.wear)) s.wear = { ...s.wear }; if (s.daily && s.daily.days == null) s.daily.days = s.daily.streak || 0;
@@ -147,7 +147,7 @@ function nearly() {
   const gap = save.best - G.score; if (G.mode === 'endless' && gap > 0 && gap < Math.max(150, save.best * .25)) return `Only ${num(gap)} from your best!`; const n = an(kind(Math.min(10, G.big + 1))); if (G.big >= 5 && G.big < 10) return G.big === G.big2 ? `One more join and you had ${n}!` : `One more ${TOYS[kind(G.big)].name.toLowerCase()} and you would have ${n}!`; return '';
 }
 
-// ---- touch, mouse, keys and tilt
+// ---- touch, mouse and keys
 const at = e => [(e.clientX - V.ox) / V.S, (V.oy - e.clientY) / V.S], fingers = new Map(), keys = new Set(); let aiming = null, wetT = 0, feelT = 0;
 cf.addEventListener('pointerdown', e => {
   Snd.start(); if (e.button) return; try { cf.setPointerCapture(e.pointerId); } catch { } if (screen_ === 'table') { if (table.down(e.pointerId, e.clientX, e.clientY)) { Snd.feel(table.fin, .7); buzz(12); save.n.squeezes++; quest('squeeze', 1); } return; } if (screen_ === 'den') return Den.down(e);
@@ -171,17 +171,12 @@ addEventListener('keydown', e => {
 });
 addEventListener('keyup', e => keys.delete(e.key.toLowerCase())); addEventListener('blur', () => keys.clear());
 document.addEventListener('visibilitychange', () => { if (document.hidden) { store(); keys.clear(); } Snd.sleep(document.hidden); });
-const Tilt = { x: 0, seen: 0, shook: 0, was: null, on() { if (this.live) return; this.live = 1; addEventListener('devicemotion', e => this.hear(e)); }, hear(e) {
-  const a = e.accelerationIncludingGravity; if (!a || a.x == null || !save.tilt) { this.x = 0; return; } this.seen = 1; const an = (screen.orientation?.angle ?? window.orientation ?? 0) * Math.PI / 180, ios = /iP(hone|ad|od)/.test(navigator.userAgent) ? -1 : 1, x = -(a.x * Math.cos(an) + a.y * Math.sin(an) * -1) * ios / 9.8; const t = Math.abs(x) < .14 ? 0 : cl((Math.abs(x) - .14) / .6, 0, 1) * Math.sign(x); this.x += (t - this.x) * .2;
-  const w = this.was, d = w ? Math.hypot(a.x - w[0], a.y - w[1], (a.z || 0) - w[2]) : 0; this.was = [a.x, a.y, a.z || 0]; if (d > 13 && G && !G.end && screen_ === 'play' && $('#sheet').hidden && T - this.shook > 1.4) { this.shook = T; for (const b of world.b) b.push((Math.random() - .5) * 9, 3 + Math.random() * 5); Snd.squelch(1); buzz(25); }
-}, async ask(quiet) { const D = window.DeviceMotionEvent; try { if (D?.requestPermission && await D.requestPermission() !== 'granted') return; } catch { } this.on(); if (!quiet) setTimeout(() => { if (!this.seen) toast(SITE ? 'This device cannot feel tilting' : 'Tilting works in the installed app'); }, 1300); } };
-if (!window.DeviceMotionEvent?.requestPermission) Tilt.on(); // Android and computers need no question first
 
 // ---- every frame
 let attract = 0, last = 0, acc = 0, T = 0;
 const normal = b => b.t <= 10 && !b.ice && !b.bub;
 function tick(dt) {
-  T += dt; if (G?.stop > 0) { G.stop -= dt; return; } const B = world.b; world.gx = G && screen_ === 'play' ? Tilt.x * 15 : 0;
+  T += dt; if (G?.stop > 0) { G.stop -= dt; return; } const B = world.b;
   if (screen_ === 'den') return Den.tick(dt);
   if (screen_ === 'home') { attract -= dt; if (attract <= 0 && B.length < 40) { attract = B.length < 14 ? .16 : 1.1; const l = !B.some(b => b.t === LILI) && B.length > 5; const b = make(l ? LILI : Math.random() * Math.min(7, (save.met[SET] ?? 4) + 1) | 0, (Math.random() - .5) * 2 * Math.min(3, world.half(13) - 1.8), 14.5); world.add(b); } if (B.length > 26 || B.some(b => b.t > 7 && b.t < 11)) { const b = B.reduce((m, o) => o.t < 11 && (m.t > 10 || o.t > m.t) ? o : m); splat(b.cx, b.cy, col(b), b.R, 20); gone(b); } }
   if (G) {

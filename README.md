@@ -14,7 +14,7 @@ A squishy toy game. Drop soft toys into the jar; two the same squidge into a big
 | scene.js | the room, jar and table |
 | audio.js | all sounds and music, made in code |
 | orders.js | the 100 orders |
-| game.js | rules, the jar, touch, tilt and saving |
+| game.js | rules, the jar, touch and saving |
 | screens.js | results, sticker book, maker, room, settings |
 | duel.js, direct.js | racing the computer or a friend |
 | app.js, sw.js | installing and offline play |
