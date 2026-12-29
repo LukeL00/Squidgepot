@@ -1,8 +1,8 @@
 // The squeeze table: one big toy as a springy 3D skin with filling inside. Fingers dent it, pull it and pinch it.
 class Table {
-  constructor() { this.f = new Map(); this.yaw = 0; this.vyaw = 0; this.pitch = 0; this.vpitch = 0; this.T = 0; this.set(0, 0); }
+  constructor() { this.rev = 0; this.f = new Map(); this.yaw = 0; this.vyaw = 0; this.pitch = 0; this.vpitch = 0; this.T = 0; this.set(0, 0); }
   set(t, fin) {
-    const m = this.m = toyMesh(t, 4), n = m.p.length; Object.assign(this, { t, fin, N: n / 3, dent: 0, mood: 0, happy: 0, pop: 0 });
+    outline(t); const m = this.m = toyMesh(t, 4), n = m.p.length; Object.assign(this, { t, fin, N: n / 3, dent: 0, mood: 0, happy: 0, pop: 0 });
     this.q = m.p; for (const k of ['p', 'v', 'g', 'mem', 'nn', 'd']) this[k] = new Float32Array(n); this.o = new Float32Array(n / 3); this.f.clear();
     let lo = 0; for (let i = 1; i < n; i += 3) lo = Math.min(lo, m.p[i]); this.lo = lo; this.p.set(m.p); this.V0 = this.vol(m.p); this.yaw = this.pitch = 0;
   }
@@ -26,7 +26,7 @@ class Table {
   move(id, x, y) {
     const f = this.f.get(id); if (!f) return;
     if (f.spin) { this.vyaw = (x - f.x) * .012 * 60; this.yaw += (x - f.x) * .012; this.pitch = Math.max(-.7, Math.min(.7, this.pitch + (y - f.y) * .008)); f.x = x; f.y = y; return; }
-    f.d = this.ray(x, y); const e = this.eye, n = [0, 1, 2].map(i => e[i] + f.d[i] * f.t - f.hit[i]), l = Math.hypot(...n), m = l ? Math.tanh(l * .75) * 1.15 / l : 0; f.pull = n.map(v => v * m); f.far = l;
+    f.d = this.ray(x, y); const e = this.eye, n = [0, 1, 2].map(i => e[i] + f.d[i] * f.t - f.hit[i]), l = Math.hypot(...n), m = l ? Math.tanh(l * .75 / (FIN[this.fin].pull || 1.15) * 1.15) * (FIN[this.fin].pull || 1.15) / l : 0; f.pull = n.map(v => v * m); f.far = l;
   }
   up(id) { const f = this.f.get(id); this.f.delete(id); if (f && !f.spin) { this.happy = 1.2; return f.deep + (f.far || 0); } return 0; }
   step(dt) {
@@ -35,7 +35,7 @@ class Table {
     if (this.pop > 0) this.pop -= dt;
     const cy = Math.cos(this.yaw), sy = Math.sin(this.yaw), cx = Math.cos(this.pitch), sx = Math.sin(this.pitch), { q, p, v, g, mem, nn, d, N, m } = this, F = FIN[this.fin], br = 1 + .012 * Math.sin(this.T * 2);
     for (let i = 0; i < N * 3; i += 3) { const x = q[i] / br, y = (q[i + 1] - this.lo) * br + this.lo, z = q[i + 2] / br, a = x * cy + z * sy, c = -x * sy + z * cy; g[i] = a; g[i + 1] = y * cx - c * sx; g[i + 2] = y * sx + c * cx; }
-    const K = 150, Kc = 900, C = 2 * Math.sqrt(K) * F.wob, H = 3, h = dt / H, idx = m.idx, st = m.start, li = m.list; let sum = 0; const keep = press.length ? .3 : 1;
+    const K = F.k || 150, Kc = 900, C = 2 * Math.sqrt(K) * F.wob, H = 3, h = dt / H, idx = m.idx, st = m.start, li = m.list; let sum = 0; const keep = press.length ? .3 : 1;
     for (const f of press) f.deep = Math.min(1.05, f.deep + dt * 2.6 * (1.15 - f.deep));
     for (let s = 0; s < H; s++) {
       const press0 = (this.V0 - this.vol(p)) / this.V0 * 260; normals(p, idx, nn);
@@ -59,5 +59,6 @@ class Table {
     for (let i = 0; i < N; i++) { const a = i * 3; let x = 0, y = 0, z = 0; const n = st[i + 1] - st[i]; for (let j = st[i]; j < st[i + 1]; j++) { const b = li[j] * 3; x += p[b]; y += p[b + 1]; z += p[b + 2]; } const c = ((x / n - p[a]) * nn[a] + (y / n - p[a + 1]) * nn[a + 1] + (z / n - p[a + 2]) * nn[a + 2]) * 26, fl = Math.max(0, 1 - (p[a + 1] - this.lo) * 3) * .35 * Math.max(0, -nn[a + 1] + .3); this.o[i] += (Math.max(0, Math.min(.8, c)) + fl - this.o[i]) * .4; }
     const now = Math.sqrt(sum / N); this.speed = Math.abs(now - this.dent) / dt; this.dent = now; this.happy = Math.max(0, this.happy - dt); this.mood = press.length ? 1 : this.happy ? 2 : 0;
   }
-  draw(P) { let a = 0, b = 0; for (let i = 0; i < this.N * 3; i += 3) { a = Math.max(a, Math.abs(this.p[i])); b = Math.max(b, Math.abs(this.p[i + 2])); } P.solid({ VP: this.VP, eye: this.eye, foot: [a * 1.5, this.lo - .01, .12, b * 1.5], p: this.p, n: this.nn, q: this.q, o: this.o, idx: this.m.idx, t: this.t, fin: this.fin, mood: this.mood, T: this.T }); }
+  topAt() { let k = 0, b = -1e9; for (let i = 0; i < this.N * 3; i += 3) { const v = this.q[i + 1] - Math.abs(this.q[i]) * 1.1 - Math.abs(this.q[i + 2]) * .3; if (v > b) { b = v; k = i; } } const M = this.VP, x = this.p[k], y = this.p[k + 1] - .05, z = this.p[k + 2], w = M[3] * x + M[7] * y + M[11] * z + M[15]; return [((M[0] * x + M[4] * y + M[8] * z + M[12]) / w * .5 + .5) * this.w, (.5 - (M[1] * x + M[5] * y + M[9] * z + M[13]) / w * .5) * this.h, this.f0 / w * this.h / 2, Math.atan2(this.p[k] - this.g[k], 1.5)]; }
+  draw(P) { let a = 0, b = 0; for (let i = 0; i < this.N * 3; i += 3) { a = Math.max(a, Math.abs(this.p[i])); b = Math.max(b, Math.abs(this.p[i + 2])); } P.solid({ VP: this.VP, eye: this.eye, foot: [a * 1.5, this.lo - .01, .12, b * 1.5], p: this.p, n: this.nn, q: this.q, o: this.o, idx: this.m.idx, t: this.t, rev: this.rev, fin: this.fin, mood: this.mood, T: this.T }); }
 }

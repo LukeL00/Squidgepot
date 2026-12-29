@@ -1,0 +1,52 @@
+// Racing two jars. Against the computer, or a friend who has the six letters. Nobody's name is sent and there is no chat:
+// only the toys in the jar, the score and how many pebbles were sent.
+const GOAL = 1000, LEVELS = [['Easy', 2.6, 1.7], ['Medium', 1.75, .7], ['Hard', 1.15, .25]];
+const Duel = {
+  st: 'off', foe: null, r: null, pal: null, rid: 0, sent: 0, took: 0, due: 0, score: 0, over: 0,
+  menu() { sheet(`<h2>Play with a friend</h2><p>Race two jars. Big joins drop pebbles in the other jar. First to ${num(GOAL)} wins!</p><h3>Race the computer</h3><div class="row">${LEVELS.map(([n], i) => `<button data-l="${i}">${n}</button>`).join('')}</div><h3>Race a friend</h3><div class="row"><button class="big" id="u-host">Get a code</button></div><form id="u-f"><input id="u-c" maxlength="11" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Type a code" aria-label="Code from a friend"><button id="u-join">Go</button></form><p class="tiny">A race code has 6 letters. A jar to beat has 10. ${SITE ? 'For a race, the two phones talk straight to each other, so they share internet addresses. Only play with people you know.' : 'For a race here, both players need this page and a Claude account.'}</p><div class="row"><button id="u-x">Close</button></div>`, { 'u-x': () => { }, 'u-host': b => this.open(null), 'u-join': b => { const c = $('#u-c').value.toUpperCase().replace(/[^A-Z0-9]/g, ''); if (c.length === 10) openJar(c); else if (/^[A-Z]{6}$/.test(c)) this.open(c); else toast('A code has 6 letters, or 10 for a jar to beat'); }, '*': b => { shut(); this.bot(+b.dataset.l); } }); $('#u-f').onsubmit = e => { e.preventDefault(); }; },
+  bot(l) { this.leave(); this.st = 'bot'; this.level = l; this.start(Math.random() * 1e6 | 0); },
+  start(seed) { shut(); Object.assign(this, { sent: 0, took: 0, due: 0, score: 0, over: 0, foeEnd: 0, myEnd: 0, gone: 0, shown: 0, t: 0, box: [], fx: 0, next: 1.5 }); begin('duel', { seed }); if (this.st === 'bot') { this.foe = new World(10); this.foe.sub = 3; this.fr = rng(seed + 5); } toast('Go!'); },
+  clock() { return `First to ${num(GOAL)}`; },
+  joined(n, k) { const p = (n >= 8 ? 2 : n >= 6 ? 1 : 0) + (k >= 3 ? 1 : 0); if (p) { this.sent += p; toast(p === 1 ? 'You sent a pebble!' : `You sent ${p} pebbles!`); if (this.st === 'bot') for (let i = 0; i < p; i++) this.rock(this.foe, i); } if (G.score >= GOAL && !G.end) { this.myEnd = 2; finish(true); } this.tell(); },
+  rock(w, i = 0) { const b = new Body(STONE, (Math.random() - .5) * 6, 14 + i * 2, 0, STONE); w.add(b); },
+  ended() { this.myEnd ||= G.won ? 2 : 1; this.tell(); },
+  tick(dt) {
+    this.t += dt; if (this.due > 0 && !G.end) { this.gap = (this.gap || 0) - dt; if (this.gap <= 0) { this.gap = .5; this.due--; this.rock(world); if (!this.due) toast('Pebbles! Make a pair beside them'); } }
+    if (this.st === 'bot' && !this.foeEnd && !G.end) this.think(dt); if (this.st === 'net') { this.sendT = (this.sendT || 0) - dt; if (this.sendT <= 0) { this.sendT = .2; this.tell(); } if (!this.pal && !G.end) { this.gone += dt; if (this.gone > 8) { this.quit = 1; finish(true); } } else this.gone = 0; }
+    if (this.foeEnd && !G.end) finish(this.foeEnd === 1); this.fx -= dt; if (this.fx <= 0) { this.fx = .1; this.mini(); }
+  },
+  think(dt) {
+    const w = this.foe, [, pace, miss] = LEVELS[this.level]; this.next -= dt;
+    if (this.next <= 0) { this.next = pace * (.8 + Math.random() * .4); const t = this.fr() * 5 | 0, R = RAD[t], L = 5 - R; let best = -1e9, bx = 0; for (let x = -L; x <= L; x += .4) { let y = 0, hit = null; for (const b of w.b) { const d = Math.abs(b.cx - x), s = b.R + R; if (d < s) { const q = b.cy + Math.sqrt(s * s - d * d); if (q > y) { y = q; hit = b; } } } const v = -y + (hit ? hit.t === t ? 9 : -.6 * Math.abs(hit.t - t) : 0); if (v > best) { best = v; bx = x; } } w.add(new Body(t, cl(bx + (Math.random() - .5) * 2 * miss, -L, L), 14, 0)); }
+    w.step(dt); const used = new Set(); for (const [a, b] of [...w.hits]) { if (a.t !== b.t || a.t > 10 || used.has(a) || used.has(b) || a.age < .05 || b.age < .05) continue; used.add(a).add(b); const n = a.t + 1, c = w.join(a, b); this.score += (n + 1) * (n + 2) / 2 | 0; if (n >= 6) this.due += n >= 8 ? 2 : 1; for (const p of [...w.b]) if (p.t === STONE && Math.hypot(p.cx - c.cx, p.cy - c.cy) < 3) w.b.splice(w.b.indexOf(p), 1); }
+    let o = 0; for (const b of w.b) { b.over = b.age > 1.2 && b.y1 > w.H ? b.over + dt : 0; o = Math.max(o, b.over); } if (o > 3) this.foeEnd = 1; else if (this.score >= GOAL) this.foeEnd = 2;
+  },
+  mini() { const c = $('#foe canvas'), g = c.getContext('2d'), k = c.width / 11; const L = this.st === 'bot' ? this.foe.b.map(b => [b.t, b.cx, b.cy]) : this.box; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height); g.setTransform(k, 0, 0, -k, c.width / 2, c.height - 4); for (const [t, x, y] of L) { const T = TOYS[kind(t)]; if (T) disc(g, x, y, t < 11 ? RAD[t] : T.r, t < 11 ? RAD[t] : T.r, T.col); } $('#foe span').textContent = num(this.score); },
+  results() {
+    const draw = this.myEnd === 2 && this.foeEnd === 2, won = !draw && (this.myEnd === 2 || this.quit), c = won ? 20 : 8; save.coins += c; save.n.races = (save.n.races || 0) + 1; keep(); goals(); const ql = questList(); freshQuests(); const net = this.st === 'net', guest = net && !this.host;
+    sheet(`<h2>${draw ? 'It’s a tie!' : won ? 'You won!' : 'So close!'}</h2><p>${this.quit ? 'Your friend has gone.' : `You ${num(G.score)}, ${net ? 'your friend' : 'the computer'} ${num(this.score)}`}</p><p>${coin(c)} coins</p><div class="row">${this.quit ? '' : `<button class="big" id="v-go" ${guest ? 'disabled' : ''}>${guest ? 'Your friend can start again' : 'Race again'}</button>`}</div>${ql}<div class="row"><button id="v-x">Home</button></div>`, { 'v-go': () => net ? this.round() : this.bot(this.level), 'v-x': home }, true);
+  },
+  // ---- the line to a friend
+  async open(code) {
+    this.leave(); const me = this.try_ = {}; this.host = !code; code ||= Array.from(crypto.getRandomValues(new Uint8Array(6)), v => 'ABCDEFGHJKLMNPRSTUVWXYZ'[v % 23]).join(''); this.code = code; this.st = 'wait'; this.quit = 0; this.wait(this.host ? 'Getting your code…' : 'Looking for that jar…');
+    try {
+      let r; if (SITE) r = await (await directHall()).join(code, this.host); else { const use = window.claude?.use; if (!use) throw { why: 'Friend races do not work here.' }; const hall = await Promise.race([use('room'), new Promise((_, n) => setTimeout(n, 30000, {}))]); if (!hall) throw { why: 'Sign in to Claude to race a friend.' }; r = await hall.join('sq-' + code); }
+      if (this.try_ !== me) { r.leave?.(); return; } this.r = r; this.rid = 0; this.un = r.onPeers(c => this.hear(c.peers)); this.tell(); if (this.host) this.wait('Tell your friend these letters:'); else this.tm = setTimeout(() => { if (!this.pal && this.try_ === me) this.fail('No jar has that code. Check the letters, and ask your friend to keep the game open.'); }, 15000);
+    } catch (e) { if (this.try_ === me) this.fail(e?.why || 'Could not connect. Try again on Wi-Fi.'); }
+  },
+  wait(t) { const go = this.host && this.pal; sheet(`<h2>${this.pal ? 'Your friend is here!' : 'Race a friend'}</h2><p>${this.pal && !this.host ? 'They will start the race.' : go ? 'Ready?' : t}</p>${this.host && this.r && !go ? `<div class="code">${this.code.slice(0, 3)} ${this.code.slice(3)}</div><p>They tap Friends and type it in.</p>` : ''}<div class="row">${go ? '<button class="big" id="i-go">Start</button>' : ''}<button id="i-x">${this.pal ? 'Leave' : 'Stop'}</button></div>`, { 'i-go': () => this.round(), 'i-x': home }, true); },
+  fail(t) { this.leave(); if (screen_ !== 'home') home(); sheet(`<h2>That did not work</h2><p>${esc(t)}</p><div class="row"><button class="big" id="f-ok">OK</button></div>`, { 'f-ok': () => this.menu() }); },
+  round() { if (!this.host || !this.pal) return; this.rid++; this.st = 'net'; this.start(this.seed()); this.tell(); },
+  seed() { return [...this.code].reduce((s, c) => s * 23 + c.charCodeAt(0) - 65, 7) % 1e7 + this.rid * 101; },
+  tell() { if (!this.r) return; const play = this.st === 'net' && G; Promise.resolve(this.r.presence({ v: 1, h: this.host ? 1 : 0, to: this.host ? this.pal?.id || '' : '', r: this.rid, s: play ? G.score : 0, j: this.sent, e: this.myEnd || 0, b: play ? world.b.slice(0, 70).map(b => [b.t, Math.round(b.cx * 10), Math.round(b.cy * 10)]) : [] })).catch(() => { }); },
+  hear(L) {
+    if (!this.r) return; const me = L.find(p => p.sameTab)?.peer, ok = L.filter(p => !p.sameTab && p.presence?.v === 1 && !!p.presence.h !== this.host && (this.host || !p.presence.to || p.presence.to === me)), p = this.pal ? ok.find(x => x.peer === this.pal.id) : ok[0], had = !!this.pal; if (!p) { this.pal = null; if (had && this.st === 'wait') this.host ? this.wait('Your friend left. The letters still work:') : this.fail('Your friend has gone.'); return; }
+    this.pal = { id: p.peer }; const q = p.presence, n = v => Number.isFinite(v) ? v : 0; if (!had) { clearTimeout(this.tm); this.tell(); if (this.st === 'wait') this.wait(''); }
+    if (!this.host && n(q.r) > this.rid) { this.rid = n(q.r); this.st = 'net'; this.start(this.seed()); this.tell(); return; } if (this.st !== 'net' || n(q.r) !== this.rid) return;
+    this.score = cl(n(q.s) | 0, 0, 999999); const j = cl(n(q.j) | 0, 0, 200); if (j > this.took) { this.due = Math.min(12, this.due + j - this.took); this.took = j; } this.foeEnd = q.e === 1 || q.e === 2 ? q.e : 0; if (Array.isArray(q.b)) this.box = q.b.slice(0, 70).filter(b => Array.isArray(b) && b.every(Number.isFinite) && TOYS[b[0]]).map(([t, x, y]) => [t, x / 10, y / 10]);
+  },
+  leave() { this.try_ = null; clearTimeout(this.tm); this.un?.(); this.un = null; if (this.r?.leave) Promise.resolve(this.r.leave()).catch(() => { }); this.r = this.pal = this.foe = null; this.st = 'off'; this.quit = 0; this.myEnd = 0; },
+};
+home(); { const m = location.hash.match(/jar=([A-Za-z0-9]{10})/); if (m) { history.replaceState(null, '', location.pathname); openJar(m[1]); } }
+if (!location.hash.includes('manual')) requestAnimationFrame(frame);
+window.__game = { tick, draw, begin, drop, get G() { return G; }, get world() { return world; }, get table() { return table; }, get SET() { return SET; }, set SET(v) { SET = v; }, get P() { return P; }, get T() { return T; }, save, home, finish, useSqueeze, useShake, grab, fingers, hud, ORDERS, V, Den, Duel, Rest, make, joined, code, decode, bang };

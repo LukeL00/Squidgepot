@@ -8,6 +8,8 @@ vec3 hue(float t){return .5+.5*cos(6.2831*(t+vec3(0.,.33,.67)));}
 float softbox(vec2 p,vec2 c,vec2 s){vec2 d=abs(p-c)-s;return 1.-smoothstep(-.02,.05,length(max(d,0.))+min(max(d.x,d.y),0.));}
 // alb paint, alt second colour, n surface direction, V towards the eye, q place on the toy, face premultiplied
 vec4 toy(vec3 alb,vec3 alt,vec3 n,vec3 V,vec2 q,vec4 face,int fin,float ao,float T){
+  if(fin==7||fin==9){float sc=fin==7?5.6:11.;vec2 g=q*sc,c=floor(g),o=fract(g)-.5,ce=(vec2(h21(c+2.),h21(c+6.))-.5)*.3;vec2 dv=(o-ce)/(fin==7?.46:.52);float r=dot(dv,dv),m=1.-smoothstep(.75,1.,r),h=h21(c+4.);
+    n=normalize(n+vec3(dv,0.)*m*(fin==7?.5+ao*.6:.85));vec3 b=fin==7?mix(mix(alt,vec3(1),.25),mix(alb,hue(h*2.),.45),step(.45,h)):mix(alb,mix(alt,vec3(1),.4),step(.6,h)*.8);alb=mix(fin==7?alb*.8:alb*.62,b,m);}
   vec3 L=normalize(vec3(-.5,.8,.62)),H=normalize(L+V);float nv=max(dot(n,V),0.),nl=dot(n,L),a=1.,gloss=.55,emit=0.;
   float d=clamp((nl+.5)/1.5,0.,1.),fr=pow(1.-nv,3.);vec3 add=vec3(0);
   if(fin==0){gloss=.38;alb*=.97+.06*vn(q*60.);}
@@ -19,6 +21,9 @@ vec4 toy(vec3 alb,vec3 alt,vec3 n,vec3 V,vec2 q,vec4 face,int fin,float ao,float
   if(fin==4){emit=.55+.12*sin(T*2.);add+=alb*pow(1.-nv,2.)*.8;vec2 g=q*7.,c=floor(g);float r=h21(c);if(r>.72)add+=vec3(1)*(1.-smoothstep(.03,.13,length(fract(g)-.5)))*(.5+.5*sin(T*3.+r*40.));gloss=.3;}
   if(fin==5){vec3 ir=hue(nv*1.1+q.x*.22+q.y*.3+T*.03);alb=mix(mix(alb,vec3(1),.42),ir,.32);add+=ir*fr*.6;gloss=.9;}
   if(fin==6){float e=.5+.5*sin((n.y*2.3+n.x*1.1)*3.1+.6);alb=mix(vec3(.72,.38,.06),vec3(1.,.83,.34),e);alb=mix(alb,vec3(1.,.96,.75),smoothstep(.75,1.,e)*.7);gloss=1.;}
+  if(fin==7)gloss=1.;if(fin==9)gloss=.16;
+  if(fin==8){alb=mix(alb,alb*alb*1.1,.35)+.06*sin(q.y*9.+fbm(q*2.3)*9.);a=mix(.8,.97,fr);emit=.2;gloss=1.25;vec2 g=(q+n.xy*-.1)*4.6,c=floor(g);float r=h21(c+5.);float dd=length(fract(g)-.5);if(r>.7)add+=vec3(1)*(smoothstep(.2,.16,dd)-smoothstep(.15,.08,dd))*.35;}
+  if(fin==10){float e=abs(fbm(q*2.6+3.)-.5),e2=abs(fbm(q*4.1+11.)-.5);alb=mix(alb,vec3(.66,.88,1.),.62);alb=mix(alb,vec3(1),smoothstep(.035,.0,e)*.9+smoothstep(.02,0.,e2)*.5);gloss=1.2;emit=.25;add+=vec3(.5,.75,1.)*fr*.6;}
   vec3 deep=alb*alb*vec3(.66,.5,.66)+alb*vec3(.14,.1,.16);
   vec3 c=mix(deep,alb*vec3(1.07,1.04,1.),smoothstep(0.,.95,d));
   c=c*(1.-face.a)+face.rgb*(.66+.38*d);
@@ -44,14 +49,14 @@ class Painter {
     const u = {}; for (let i = 0; i < g.getProgramParameter(p, g.ACTIVE_UNIFORMS); i++) { const n = g.getActiveUniform(p, i).name.replace('[0]', ''); u[n] = g.getUniformLocation(p, n); } return { p, u };
   }
   setup() {
-    const g = this.g, N = TOYS.length;
-    const arr = (S, layers) => { const t = g.createTexture(); g.bindTexture(g.TEXTURE_2D_ARRAY, t); g.texStorage3D(g.TEXTURE_2D_ARRAY, Math.log2(S) + 1, g.RGBA8, S, S, layers); g.texParameteri(g.TEXTURE_2D_ARRAY, g.TEXTURE_MIN_FILTER, g.LINEAR_MIPMAP_LINEAR); for (const k of [g.TEXTURE_WRAP_S, g.TEXTURE_WRAP_T]) g.texParameteri(g.TEXTURE_2D_ARRAY, k, g.CLAMP_TO_EDGE); return t; };
+    const g = this.g, N = this.N = 22; this.map = new Map(); this.tick = 0; this.bigId = '';
+    const arr = (S, layers) => { const t = g.createTexture(); g.bindTexture(g.TEXTURE_2D_ARRAY, t); g.texStorage3D(g.TEXTURE_2D_ARRAY, Math.floor(Math.log2(S)) + 1, g.RGBA8, S, S, layers); g.texParameteri(g.TEXTURE_2D_ARRAY, g.TEXTURE_MIN_FILTER, g.LINEAR_MIPMAP_LINEAR); for (const k of [g.TEXTURE_WRAP_S, g.TEXTURE_WRAP_T]) g.texParameteri(g.TEXTURE_2D_ARRAY, k, g.CLAMP_TO_EDGE); return t; };
     g.pixelStorei(g.UNPACK_FLIP_Y_WEBGL, true); g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
-    this.pat = arr(512, N); for (let t = 0; t < N; t++) g.texSubImage3D(g.TEXTURE_2D_ARRAY, 0, 0, 0, t, 512, 512, 1, g.RGBA, g.UNSIGNED_BYTE, paintPattern(t, 512)); g.generateMipmap(g.TEXTURE_2D_ARRAY);
-    this.face = arr(512, N * 3); for (let t = 0; t < N * 3; t++) g.texSubImage3D(g.TEXTURE_2D_ARRAY, 0, 0, 0, t, 512, 512, 1, g.RGBA, g.UNSIGNED_BYTE, paintFace(t / 3 | 0, t % 3, 512)); g.generateMipmap(g.TEXTURE_2D_ARRAY);
+    // room for 22 toys at a time in the jar pictures, and one large, sharp picture for the squeeze table
+    this.pat = arr(512, N); this.face = arr(320, N * 3); this.nrm = arr(512, N); this.pat1 = arr(1024, 1); this.face1 = arr(1024, 3);
     this.mesh = this.prog(`layout(location=0)in vec3 p;layout(location=1)in vec3 n;layout(location=2)in vec3 q;layout(location=3)in float o;uniform mat4 VP;out vec3 P,NN,Q;out float O;void main(){P=p;NN=n;Q=q;O=o;gl_Position=VP*vec4(p,1);}`,
-      MAT + `in vec3 P,NN,Q;in float O;uniform vec3 eye,alt;uniform int fin,bake;uniform float lay,mood,T;uniform sampler2DArray pat,fac;out vec4 C;
-      void main(){vec3 n=normalize(NN);if(bake==1){C=vec4(n*.5+.5,1);return;}vec2 u=Q.xy/3.+.5;vec4 f=texture(fac,vec3(u,lay*3.+mood))*smoothstep(.02,.2,Q.z);C=toy(texture(pat,vec3(u,lay)).rgb,alt,n,normalize(eye-P),Q.xy+vec2(Q.z*.31,0.)*step(Q.z,0.),f,fin,clamp(O,0.,1.),T);C.rgb*=C.a;}`);
+      MAT + `in vec3 P,NN,Q;in float O;uniform vec3 eye,alt;uniform int fin,bake;uniform vec4 back;uniform float lay,mood,T;uniform sampler2DArray pat,fac;out vec4 C;
+      void main(){vec3 n=normalize(NN);if(bake==1){C=vec4(n*.5+.5,1);return;}vec2 u=Q.xy/3.+.5;vec4 f=texture(fac,vec3(u,lay*3.+mood))*smoothstep(.02,.2,Q.z);vec3 al=texture(pat,vec3(u,lay)).rgb;al=mix(al,back.rgb,back.a*smoothstep(.12,-.12,Q.z)*smoothstep(-.62,-.5,Q.y));C=toy(al,alt,n,normalize(eye-P),Q.xy+vec2(Q.z*.31,0.)*step(Q.z,0.),f,fin,clamp(O,0.,1.),T);C.rgb*=C.a;}`);
     this.ring = this.prog(`layout(location=0)in vec4 p;layout(location=1)in vec4 m;layout(location=2)in vec4 k;layout(location=3)in vec2 e;uniform vec4 view;uniform vec2 off;out vec2 q,E;flat out vec4 M,K;void main(){q=p.zw;E=e;M=m;K=k;gl_Position=vec4((p.xy+off-view.xy)*view.zw,0,1);}`,
       MAT + `in vec2 q,E;flat in vec4 M,K;uniform vec3 alts[${N}];uniform sampler2DArray pat,fac,nrm;uniform float T,shadow;out vec4 C;
       void main(){float fw=fwidth(E.x),cov=clamp((1.-E.x)/max(fw,1e-4),0.,1.);if(shadow>0.){float s=smoothstep(1.,.72,E.x);C=vec4(0.,.12,.16,1)*shadow*s;return;}
@@ -59,34 +64,45 @@ class Painter {
       vec4 f=texture(fac,vec3(u,K.x*3.+K.z));C=toy(texture(pat,vec3(u,K.x)).rgb,alts[int(K.x+.5)],n,vec3(0,0,1),q,f,int(K.y+.5),E.y,T);C.rgb+=K.w*vec3(.5);C.a*=cov;C.rgb*=C.a;}`);
     this.floor = this.prog(`layout(location=0)in vec2 p;uniform mat4 VP;uniform vec4 s;out vec2 u;void main(){u=p;gl_Position=VP*vec4(p.x*s.x+s.z,s.y,p.y*s.w,1);}`, `in vec2 u;uniform float k;out vec4 C;void main(){float d=length(u);C=vec4(.28,.05,.2,1)*pow(max(0.,1.-d),1.4)*k;}`);
     // surface directions of every toy, seen from the front
-    this.nrm = arr(512, N); const fb = g.createFramebuffer(), rb = g.createRenderbuffer(); g.bindFramebuffer(g.FRAMEBUFFER, fb); g.bindRenderbuffer(g.RENDERBUFFER, rb); g.renderbufferStorage(g.RENDERBUFFER, g.DEPTH_COMPONENT16, 512, 512); g.framebufferRenderbuffer(g.FRAMEBUFFER, g.DEPTH_ATTACHMENT, g.RENDERBUFFER, rb);
-    g.viewport(0, 0, 512, 512); g.enable(g.DEPTH_TEST); g.disable(g.BLEND); g.useProgram(this.mesh.p); g.uniform1i(this.mesh.u.bake, 1); this.units(this.mesh);
-    g.bindTexture(g.TEXTURE_2D_ARRAY, this.pat); // never the picture being drawn into
-    const s = 1 / 1.5; g.uniformMatrix4fv(this.mesh.u.VP, false, [s, 0, 0, 0, 0, s, 0, 0, 0, 0, -.3, 0, 0, 0, 0, 1]);
+    const fb = this.fb = g.createFramebuffer(), rb = g.createRenderbuffer(); g.bindFramebuffer(g.FRAMEBUFFER, fb); g.bindRenderbuffer(g.RENDERBUFFER, rb); g.renderbufferStorage(g.RENDERBUFFER, g.DEPTH_COMPONENT16, 512, 512); g.framebufferRenderbuffer(g.FRAMEBUFFER, g.DEPTH_ATTACHMENT, g.RENDERBUFFER, rb);
+    g.useProgram(this.mesh.p); this.units(this.mesh);
     this.vao3 = g.createVertexArray(); this.buf3 = [0, 1, 2, 3, 4].map(() => g.createBuffer()); g.bindVertexArray(this.vao3);
     [3, 3, 3, 1].forEach((n, i) => { g.bindBuffer(g.ARRAY_BUFFER, this.buf3[i]); g.enableVertexAttribArray(i); g.vertexAttribPointer(i, n, g.FLOAT, false, 0, 0); }); g.bindBuffer(g.ELEMENT_ARRAY_BUFFER, this.buf3[4]);
-    for (let t = 0; t < N; t++) { g.framebufferTextureLayer(g.FRAMEBUFFER, g.COLOR_ATTACHMENT0, this.nrm, 0, t); g.clearColor(.5, .5, .56, 1); g.clear(g.COLOR_BUFFER_BIT | g.DEPTH_BUFFER_BIT); const m = toyMesh(t, 5); this.fill(m.p, m.n, m.p, null, m.idx); g.drawElements(g.TRIANGLES, m.idx.length, g.UNSIGNED_SHORT, 0); }
-    g.bindFramebuffer(g.FRAMEBUFFER, null); g.deleteFramebuffer(fb); g.deleteRenderbuffer(rb); g.bindTexture(g.TEXTURE_2D_ARRAY, this.nrm); g.generateMipmap(g.TEXTURE_2D_ARRAY); g.uniform1i(this.mesh.u.bake, 0);
-    g.useProgram(this.ring.p); this.units(this.ring); g.uniform3fv(this.ring.u.alts, TOYS.flatMap(t => HEX(t.alt)));
+    g.bindFramebuffer(g.FRAMEBUFFER, null);
+    g.useProgram(this.ring.p); this.units(this.ring);
     this.vao2 = g.createVertexArray(); g.bindVertexArray(this.vao2); this.buf2 = g.createBuffer(); this.ix2 = g.createBuffer(); g.bindBuffer(g.ARRAY_BUFFER, this.buf2); [[4, 0], [4, 16], [4, 32], [2, 48]].forEach(([n, o], i) => { g.enableVertexAttribArray(i); g.vertexAttribPointer(i, n, g.FLOAT, false, 56, o); }); g.bindBuffer(g.ELEMENT_ARRAY_BUFFER, this.ix2);
     this.vaoF = g.createVertexArray(); g.bindVertexArray(this.vaoF); g.bindBuffer(g.ARRAY_BUFFER, g.createBuffer()); g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), g.STATIC_DRAW); g.enableVertexAttribArray(0); g.vertexAttribPointer(0, 2, g.FLOAT, false, 0, 0); g.bindVertexArray(null);
     this.v = new Float32Array(14 * 16000); this.i = new Uint32Array(120000); this.icons = {};
   }
+  put(tex, l, c) { const g = this.g; g.activeTexture(g.TEXTURE0); g.bindTexture(g.TEXTURE_2D_ARRAY, tex); g.texSubImage3D(g.TEXTURE_2D_ARRAY, 0, 0, 0, l, c.width, c.height, 1, g.RGBA, g.UNSIGNED_BYTE, c); }
+  // Which layer holds this toy? If none does, paint it over the one that was used longest ago.
+  slot(id) {
+    const m = this.map, e = m.get(id); if (e) { e.at = ++this.tick; return e.l; }
+    let l = m.size; if (l >= this.N) { let o = null; for (const [k, v] of m) if (o === null || v.at < m.get(o).at) o = k; l = m.get(o).l; m.delete(o); } m.set(id, { l, at: ++this.tick });
+    const g = this.g, was = g.getParameter(g.FRAMEBUFFER_BINDING), vp = g.getParameter(g.VIEWPORT); g.pixelStorei(g.UNPACK_FLIP_Y_WEBGL, true); g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+    this.put(this.pat, l, paintPattern(id, 512)); g.generateMipmap(g.TEXTURE_2D_ARRAY); for (let k = 0; k < 3; k++) this.put(this.face, l * 3 + k, paintFace(id, k, 320)); g.generateMipmap(g.TEXTURE_2D_ARRAY);
+    // surface directions, seen from the front. The picture being drawn into must not be bound for reading, or the light goes flat.
+    g.bindFramebuffer(g.FRAMEBUFFER, this.fb); g.framebufferTextureLayer(g.FRAMEBUFFER, g.COLOR_ATTACHMENT0, this.nrm, 0, l); g.viewport(0, 0, 512, 512); g.enable(g.DEPTH_TEST); g.disable(g.BLEND); g.clearColor(.5, .5, .56, 1); g.clear(g.COLOR_BUFFER_BIT | g.DEPTH_BUFFER_BIT);
+    g.useProgram(this.mesh.p); g.uniform1i(this.mesh.u.bake, 1); const s = 1 / 1.5, t = toyMesh(id, 5); g.uniformMatrix4fv(this.mesh.u.VP, false, [s, 0, 0, 0, 0, s, 0, 0, 0, 0, -.3, 0, 0, 0, 0, 1]); g.bindVertexArray(this.vao3); this.fill(t.p, t.n, t.p, null, t.idx); g.drawElements(g.TRIANGLES, t.idx.length, g.UNSIGNED_SHORT, 0); g.uniform1i(this.mesh.u.bake, 0); delete meshes[id + '_5'];
+    g.bindFramebuffer(g.FRAMEBUFFER, was); g.bindVertexArray(null); g.bindTexture(g.TEXTURE_2D_ARRAY, this.nrm); g.generateMipmap(g.TEXTURE_2D_ARRAY); g.useProgram(this.ring.p); g.uniform3fv(g.getUniformLocation(this.ring.p, `alts[${l}]`), HEX(TOYS[id].alt)); g.viewport(...vp); return l;
+  }
+  // A toy that was repainted (Lilibert's look, your own squishy) must be drawn afresh.
+  stale(id) { const e = this.map.get(id); if (e) { this.map.delete(id); const spare = -1 - id; this.map.set(spare, { l: e.l, at: 0 }); } if (this.bigId.split('_')[0] == id) this.bigId = ''; for (const k in this.icons) if (k.split('_')[0] == id) delete this.icons[k]; }
   units(p) { const g = this.g;[['pat', 0], ['fac', 1], ['nrm', 2]].forEach(([n, i]) => p.u[n] && g.uniform1i(p.u[n], i)); }
-  bind() { const g = this.g;[this.pat, this.face, this.nrm].forEach((t, i) => { g.activeTexture(g.TEXTURE0 + i); g.bindTexture(g.TEXTURE_2D_ARRAY, t); }); g.activeTexture(g.TEXTURE0); }
+  bind(big) { const g = this.g;[big ? this.pat1 : this.pat, big ? this.face1 : this.face, this.nrm].forEach((t, i) => { g.activeTexture(g.TEXTURE0 + i); g.bindTexture(g.TEXTURE_2D_ARRAY, t); }); g.activeTexture(g.TEXTURE0); }
   fill(p, n, q, o, idx) { const g = this.g, up = (i, d) => { g.bindBuffer(g.ARRAY_BUFFER, this.buf3[i]); g.bufferData(g.ARRAY_BUFFER, d, g.DYNAMIC_DRAW); }; up(0, p); up(1, n); if (q) up(2, q); up(3, o || new Float32Array(p.length / 3)); if (idx) { g.bindBuffer(g.ELEMENT_ARRAY_BUFFER, this.buf3[4]); g.bufferData(g.ELEMENT_ARRAY_BUFFER, idx, g.STATIC_DRAW); } }
   clear(w, h) { const g = this.g; g.bindFramebuffer(g.FRAMEBUFFER, null); g.viewport(0, 0, w, h); g.clearColor(0, 0, 0, 0); g.clear(g.COLOR_BUFFER_BIT | g.DEPTH_BUFFER_BIT); }
   // bodies: list of rings. view: centre x, centre y, scale x, scale y
   jar(list, view, T, shade = .3) {
     const g = this.g, V = this.v, I = this.i, SUB = 3; let o = 0, c = 0, vc = 0;
-    const put = (x, y, qx, qy, m, k, e, ao) => { V[o] = x; V[o + 1] = y; V[o + 2] = qx; V[o + 3] = qy; V.set(m, o + 4); V.set(k, o + 8); V[o + 12] = e; V[o + 13] = ao; o += 14; return vc++; };
+    let DX = 0, DY = 0; const put = (x, y, qx, qy, m, k, e, ao) => { V[o] = x + DX; V[o + 1] = y + DY; V[o + 2] = qx; V[o + 3] = qy; V.set(m, o + 4); V.set(k, o + 8); V[o + 12] = e; V[o + 13] = ao; o += 14; return vc++; };
     for (const b of list) {
-      const n = b.n, k = b.k, TT = TOYS[b.t], R = n * SUB; if (vc + 2 * R + 1 > 15800) break;
+      const n = b.n, k = b.k, TT = TOYS[b.id], R = n * SUB, lay = this.slot(b.id); DX = b.dx || 0; DY = b.dy || 0; if (vc + 2 * R + 1 > 15800) break;
       // best fitting stretch and turn of the whole toy, for the lighting
       let X = 0, Y = 0, a = 0, bb = 0, cc = 0, d = 0, qa = 0, qb = 0, qd = 0; for (let i = 0; i < n; i++) { X += b.x[i]; Y += b.y[i]; } X /= n; Y /= n;
       for (let i = 0; i < n; i++) { const u = b.x[i] - X, v = b.y[i] - Y, p = b.qx[i] / k, q = b.qy[i] / k; a += u * p; bb += u * q; cc += v * p; d += v * q; qa += p * p; qb += p * q; qd += q * q; }
       const D = qa * qd - qb * qb, A = (a * qd - bb * qb) / D, B = (bb * qa - a * qb) / D, C = (cc * qd - d * qb) / D, E = (d * qa - cc * qb) / D, det = Math.max(1e-4, A * E - B * C), s = 1 / Math.sqrt(det), m = [E * s, -C * s, -B * s, A * s];
-      const kk = [b.t, b.fin, TT.stone ? 0 : b.mood, b.flash * .5], mid = put(X, Y, TT.cx, TT.cy, m, kk, 0, 0), st = vc;
+      const kk = [lay, b.ice ? ICE : b.fin, TT.stone || b.ice ? 0 : b.mood, b.flash * .5], mid = put(X, Y, TT.cx, TT.cy, m, kk, 0, 0), st = vc;
       for (let ring = 0; ring < 2; ring++) for (let i = 0; i < n; i++) {
         const i0 = (i + n - 1) % n, i2 = (i + 1) % n, i3 = (i + 2) % n;
         for (let j = 0; j < SUB; j++) {
@@ -104,16 +120,17 @@ class Painter {
     g.uniform2f(u.off, 0, 0); g.uniform1f(u.shadow, 0); g.drawElements(g.TRIANGLES, c, g.UNSIGNED_INT, 0); g.bindVertexArray(null);
   }
   solid(o) {
-    const g = this.g; g.bindVertexArray(this.vaoF); g.useProgram(this.floor.p); g.disable(g.DEPTH_TEST); g.enable(g.BLEND); g.blendFunc(g.ONE, g.ONE_MINUS_SRC_ALPHA); g.uniformMatrix4fv(this.floor.u.VP, false, o.VP); g.uniform4fv(this.floor.u.s, o.foot); g.uniform1f(this.floor.u.k, .62); g.drawArrays(g.TRIANGLE_STRIP, 0, 4);
-    g.bindVertexArray(this.vao3); this.fill(o.p, o.n, o.q, o.o, o.idx); g.useProgram(this.mesh.p); this.bind(); g.enable(g.DEPTH_TEST); g.enable(g.CULL_FACE); const u = this.mesh.u;
-    g.uniformMatrix4fv(u.VP, false, o.VP); g.uniform3fv(u.eye, o.eye); g.uniform3fv(u.alt, HEX(TOYS[o.t].alt)); g.uniform1i(u.fin, o.fin); g.uniform1f(u.lay, o.t); g.uniform1f(u.mood, TOYS[o.t].stone ? 0 : o.mood); g.uniform1f(u.T, o.T); g.drawElements(g.TRIANGLES, o.idx.length, g.UNSIGNED_SHORT, 0);
+    const g = this.g, T = TOYS[o.t], big = o.t + '_' + (o.rev || 0); if (this.bigId !== big) { this.bigId = big; g.pixelStorei(g.UNPACK_FLIP_Y_WEBGL, true); g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); this.put(this.pat1, 0, paintPattern(o.t, 1024)); g.generateMipmap(g.TEXTURE_2D_ARRAY); for (let k = 0; k < 3; k++) this.put(this.face1, k, paintFace(o.t, k, 1024)); g.generateMipmap(g.TEXTURE_2D_ARRAY); }
+    g.bindVertexArray(this.vaoF); g.useProgram(this.floor.p); g.disable(g.DEPTH_TEST); g.enable(g.BLEND); g.blendFunc(g.ONE, g.ONE_MINUS_SRC_ALPHA); g.uniformMatrix4fv(this.floor.u.VP, false, o.VP); g.uniform4fv(this.floor.u.s, o.foot); g.uniform1f(this.floor.u.k, .62); g.drawArrays(g.TRIANGLE_STRIP, 0, 4);
+    g.bindVertexArray(this.vao3); this.fill(o.p, o.n, o.q, o.o, o.idx); g.useProgram(this.mesh.p); this.bind(true); g.uniform4fv(this.mesh.u.back, T.girl ? [...HEX(T.hair), 1] : [0, 0, 0, 0]); g.enable(g.DEPTH_TEST); g.enable(g.CULL_FACE); const u = this.mesh.u;
+    g.uniformMatrix4fv(u.VP, false, o.VP); g.uniform3fv(u.eye, o.eye); g.uniform3fv(u.alt, HEX(T.alt)); g.uniform1i(u.fin, o.fin); g.uniform1f(u.lay, 0); g.uniform1f(u.mood, T.stone ? 0 : o.mood); g.uniform1f(u.T, o.T); g.drawElements(g.TRIANGLES, o.idx.length, g.UNSIGNED_SHORT, 0);
     g.disable(g.CULL_FACE); g.bindVertexArray(null);
   }
   // A small picture of one toy, for buttons and shelves.
-  icon(t, fin, mood = 0) {
+  icon(t, fin = 0, mood = 0) {
     const key = t + '_' + fin + '_' + mood; if (this.icons[key]) return this.icons[key];
-    const g = this.g, S = 320, c = cnv(S / 2), fb = g.createFramebuffer(), tx = g.createTexture(); g.bindTexture(g.TEXTURE_2D, tx); g.texStorage2D(g.TEXTURE_2D, 1, g.RGBA8, S, S); g.bindFramebuffer(g.FRAMEBUFFER, fb); g.framebufferTexture2D(g.FRAMEBUFFER, g.COLOR_ATTACHMENT0, g.TEXTURE_2D, tx, 0); g.viewport(0, 0, S, S); g.clearColor(0, 0, 0, 0); g.clear(g.COLOR_BUFFER_BIT);
-    const b = new Body(t, 0, 0, fin); b.mood = mood; const w = Math.max(b.x1 - b.x0, b.y1 - b.y0) / 2 * 1.05; this.jar([b], [(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, 1 / w, 1 / w], 1.3, 0);
+    this.slot(t); const g = this.g, S = 320, c = cnv(S / 2), fb = g.createFramebuffer(), tx = g.createTexture(); g.bindTexture(g.TEXTURE_2D, tx); g.texStorage2D(g.TEXTURE_2D, 1, g.RGBA8, S, S); g.bindFramebuffer(g.FRAMEBUFFER, fb); g.framebufferTexture2D(g.FRAMEBUFFER, g.COLOR_ATTACHMENT0, g.TEXTURE_2D, tx, 0); g.viewport(0, 0, S, S); g.clearColor(0, 0, 0, 0); g.clear(g.COLOR_BUFFER_BIT);
+    const b = new Body(0, 0, 0, fin, t); b.mood = mood; const w = Math.max(b.x1 - b.x0, b.y1 - b.y0) / 2 * 1.05; this.jar([b], [(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, 1 / w, 1 / w], 1.3, 0);
     const px = new Uint8ClampedArray(S * S * 4), im = new ImageData(S, S); g.readPixels(0, 0, S, S, g.RGBA, g.UNSIGNED_BYTE, px);
     for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const i = (y * S + x) * 4, j = ((S - 1 - y) * S + x) * 4, a = px[i + 3]; im.data[j + 3] = a; for (let k = 0; k < 3; k++) im.data[j + k] = a ? px[i + k] * 255 / a : 0; }
     g.bindFramebuffer(g.FRAMEBUFFER, null); g.deleteFramebuffer(fb); g.deleteTexture(tx); const big = cnv(S); big.getContext('2d').putImageData(im, 0, 0); const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(big, 0, 0, S / 2, S / 2); return this.icons[key] = c.toDataURL();
@@ -121,7 +138,7 @@ class Painter {
 }
 // Plain drawing for a browser without WebGL 2: same rings, flat colour.
 const flatPic = {};
-function flatToy(g, b) {
-  const T = TOYS[b.t], n = b.n; g.beginPath(); for (let i = 0; i <= n; i++) { const a = i % n, c = (i + 1) % n; i ? g.quadraticCurveTo(b.x[a], b.y[a], (b.x[a] + b.x[c]) / 2, (b.y[a] + b.y[c]) / 2) : g.moveTo((b.x[0] + b.x[1]) / 2, (b.y[0] + b.y[1]) / 2); }
-  const m = b.mood; g.save(); g.clip(); const p = flatPic[b.t] ||= paintPattern(b.t, 256), f = flatPic[b.t + '_' + m] ||= paintFace(b.t, m, 256); g.translate(b.cx, b.cy); g.rotate(b.a); const s = b.k * b.grow; g.scale(s, -s); g.translate(-T.cx, T.cy); g.drawImage(p, -1.5, -1.5, 3, 3); g.drawImage(f, -1.5, -1.5, 3, 3); g.fillStyle = '#ffffff55'; g.beginPath(); g.ellipse(-.42, -.52, .2, .12, -.5, 0, 7); g.fill(); g.restore();
+function flatToy(g, b, up) {
+  const T = TOYS[b.id], n = b.n; g.beginPath(); for (let i = 0; i <= n; i++) { const a = i % n, c = (i + 1) % n; i ? g.quadraticCurveTo(b.x[a], b.y[a], (b.x[a] + b.x[c]) / 2, (b.y[a] + b.y[c]) / 2) : g.moveTo((b.x[0] + b.x[1]) / 2, (b.y[0] + b.y[1]) / 2); }
+  const m = b.mood; g.save(); g.clip(); const p = flatPic[b.id] ||= paintPattern(b.id, 256), f = flatPic[b.id + '_' + m] ||= paintFace(b.id, m, 256); g.translate(b.cx + (b.dx || 0), b.cy + (b.dy || 0)); g.rotate(b.a); const s = b.k * b.grow; g.scale(s, up ? s : -s); g.translate(-T.cx, T.cy); g.drawImage(p, -1.5, -1.5, 3, 3); g.drawImage(f, -1.5, -1.5, 3, 3); g.fillStyle = '#ffffff55'; g.beginPath(); g.ellipse(-.42, -.52, .2, .12, -.5, 0, 7); g.fill(); g.restore();
 }
